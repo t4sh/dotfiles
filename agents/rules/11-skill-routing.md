@@ -1,6 +1,6 @@
 # 11 — Skill routing
 
-Activate for selections starting from rule 12, overlapping skill choices, named skill requests, or cross-skill references. Installed and third-party skill descriptions are retrieval hints; after any host-level selection, this rule is the local authority for overlaps and named-only preferences. Narrow specialists need no routing entry.
+Activate for selections starting from rule 12, overlapping skill choices, named skill requests, or cross-skill references. Installed and third-party skill descriptions are retrieval hints; after any host-level selection, this rule is the local authority.
 
 ## Selection rules
 
@@ -14,11 +14,10 @@ Activate for selections starting from rule 12, overlapping skill choices, named 
 
 ## Cross-domain overlaps
 
-Always-on `12-skill-owners.md` supplies discovery defaults; this rule and its conditional references control selection.
-
 | Request | Owner |
 | --- | --- |
 | Implement a sufficiently specified change or execute an existing written plan | Core workflow when no conditional route matches; no manufactured skill gate |
+| Requested Obsidian work | Note syntax: `obsidian-markdown`. Bases: `obsidian-bases`. Canvas files: `json-canvas`. Desktop vault or plugin operations: `obsidian-cli`. Headless Sync or Publish: `obsidian-headless`. |
 
 ## Browser ladder
 
@@ -42,7 +41,7 @@ Prefer these only when explicitly named or their method is unmistakably requeste
 
 `imagegen-frontend-web` and `imagegen-frontend-mobile`: named only.
 
-`afk`, `craft-design-engineering`, `explain-interface`, `state-machine`: named only.
+`afk`, `craft-design-engineering`, `explain-interface`, `state-machine`, `defuddle`, `knap`: named only. Using both pipeline tools requires a request naming both.
 
 ## Conditional routing references
 
@@ -58,4 +57,4 @@ Load the smallest matching reference; load multiple only for independent artifac
 | Animation and motion | [Motion routing](routing/motion.md) |
 | Brand and static visual artifacts | [Artifact routing](routing/artifacts.md) |
 
-The reference refines selection; it does not add another owner automatically. Return to the one-primary-owner rule after reading it.
+References refine the choice of primary owner.

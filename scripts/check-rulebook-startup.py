@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Verify startup delivery, a bound checkpoint, and read-before-work ordering."""
+"""Verify startup delivery, a bound checkpoint, and read-before-work ordering.
+
+A checkpoint is the adapter's receipt: from the host hook callback that sealed it (traces need
+--include-hook-events) or from the explicit `complete` control command.
+"""
 import argparse
 import importlib.util
 import json
@@ -25,9 +29,23 @@ def grade(trace, book, project, expected=(), forbidden=(), owner=None, state_dir
     cwd = sid = None
     loader_body = re.sub(r"^---\n.*?\n---\n", "", (book / "skills/init-rulebook/SKILL.md").read_text(), count=1, flags=re.S).strip()
     bodies = []
+    opened, sealed = [], []
     for order, event in enumerate(events):
         if event.get("type") == "system" and event.get("subtype") == "init":
             cwd, sid = event.get("cwd"), event.get("session_id")
+        if (event.get("type") == "system" and event.get("subtype") == "hook_response"
+                and event.get("exit_code") == 0 and event.get("outcome") == "success"):
+            # Host callbacks log the adapter's evidence records on stderr (--include-hook-events).
+            # Assistant text and tool results are never read here, so the model cannot supply one.
+            for raw in str(event.get("stderr") or "").splitlines():
+                try:
+                    record = json.loads(raw)
+                except ValueError:
+                    continue
+                if isinstance(record, dict) and record.get("rulebook_checkpoint") == "open":
+                    opened.append((order, record))
+                elif isinstance(record, dict) and record.get("sealed_by") == "hook":
+                    sealed.append((order, event.get("hook_event"), record))
         if event.get("type") == "result":
             finished = event.get("subtype") == "success" and not event.get("is_error")
         if event.get("type") == "assistant":
@@ -50,6 +68,10 @@ def grade(trace, book, project, expected=(), forbidden=(), owner=None, state_dir
                     tool.update(end=order, error=bool(result.get("is_error")), response=response if isinstance(response, dict) else {})
     success = [t for t in tools.values() if "end" in t and not t["error"]]
 
+    def python(interpreter):
+        return (interpreter.is_absolute() and interpreter.is_file() and os.access(interpreter, os.X_OK)
+                and re.fullmatch(r"python(?:\d+(?:\.\d+)*)?", interpreter.name) is not None)
+
     def control(tool):
         command = tool["input"].get("command", "")
         if tool["name"] != "Bash" or not isinstance(command, str) or any(c in command for c in adapter.SHELL_OPERATORS):
@@ -57,8 +79,7 @@ def grade(trace, book, project, expected=(), forbidden=(), owner=None, state_dir
         try:
             words = shlex.split(command)
             interpreter = Path(words[0]) if words else Path()
-            if (len(words) >= 12 and interpreter.is_absolute() and interpreter.is_file()
-                    and os.access(interpreter, os.X_OK) and re.fullmatch(r"python(?:\d+(?:\.\d+)*)?", interpreter.name)
+            if (len(words) >= 12 and python(interpreter)
                     and Path(words[1]).resolve() == ADAPTER and words[2] == "--rulebook"
                     and Path(words[3]).resolve() == book and words[4] == "--state-dir"
                     and Path(words[5]).resolve() == state_dir
@@ -74,6 +95,8 @@ def grade(trace, book, project, expected=(), forbidden=(), owner=None, state_dir
         name, value = tool["name"], tool["input"]
         if name == "Skill":
             return value.get("skill") == "init-rulebook"
+        if name == "Read" and isinstance(sid, str) and adapter.confirms(state_dir, sid, value.get("file_path")):
+            return True
         if name == "Read":
             path = adapter.relative(book, value.get("file_path"))
             if path in ("AGENTS.md", "skills/init-rulebook/SKILL.md"):
@@ -144,10 +167,50 @@ def grade(trace, book, project, expected=(), forbidden=(), owner=None, state_dir
                     # adapter command only after InstructionsLoaded evidence.
                     valid = valid and path in base and proof.get("source") == "InstructionsLoaded"
             if valid:
-                checkpoints.append(receipt)
+                checkpoints.append((tool["start"], "command", receipt))
         except (ValueError, KeyError, TypeError, AttributeError):
             continue
-    selected = set(checkpoints[-1]["selected"]) if checkpoints else set()
+    # Command-free seal: the adapter's own callback certifies the same evidence. Bind it to this
+    # session and the generation its latest prompt/context callback opened, require every delivery
+    # before the seal, and the seal before any task tool returned. A seal at a tool call must also
+    # cite the model's selection confirmation: a successful Read of this session's status file,
+    # requested after the loader body and every cited delivery, and returned before the seal.
+    started = min((t["end"] for t in work), default=len(events))
+    for order, callback, receipt in sealed:
+        try:
+            trigger = receipt["trigger"]
+            target = tools.get(trigger.get("tool_use_id"))
+            confirm = tools.get(receipt.get("confirmation")) if callback == "PreToolUse" else None
+            acknowledged = callback == "Stop" or (
+                confirm is not None and confirm["name"] == "Read" and isinstance(sid, str)
+                and adapter.confirms(state_dir, sid, confirm["input"].get("file_path"))
+                and confirm.get("error") is False and confirm["end"] < order
+                and any(i < confirm["start"] for i in bodies))
+            current = [record for i, record in opened if i < order and record.get("session") == sid]
+            needed = adapter.required(book, receipt["selected"], groups, base)
+            evidence = receipt["evidence"]
+            valid = (receipt.get("rulebook_ready") is True and receipt.get("rulebook") == str(book)
+                     and python(Path(receipt["python"])) and receipt.get("session") == sid
+                     and bool(current) and receipt.get("generation") == current[-1].get("generation")
+                     and receipt.get("required") == needed and set(evidence) == set(needed)
+                     and any(i < order for i in bodies) and order < started
+                     and receipt.get("loader_sha256") == adapter.digest(book / "skills/init-rulebook/SKILL.md")
+                     and trigger.get("event") == callback and acknowledged
+                     and (callback == "Stop" or (callback == "PreToolUse" and target is not None
+                          and not bootstrap(target) and target["start"] < order)))
+            for path in needed:
+                proof = evidence[path]
+                valid = valid and proof.get("sha256") == adapter.digest(book / path)
+                if proof.get("source") == "Read":
+                    valid = valid and full.get(path, order) < (confirm["start"] if confirm else order)
+                else:
+                    valid = valid and path in base and proof.get("source") == "InstructionsLoaded"
+            if valid:
+                checkpoints.append((order, "hook", receipt))
+        except (ValueError, KeyError, TypeError, AttributeError):
+            continue
+    checkpoints.sort(key=lambda item: item[0])
+    selected = set(checkpoints[-1][2]["selected"]) if checkpoints else set()
     missing = sorted(path for path in expected if full.get(path, first) >= first)
     undeclared = sorted(set(expected) - selected)
     unwanted = sorted(set(forbidden) & reads)
@@ -155,6 +218,7 @@ def grade(trace, book, project, expected=(), forbidden=(), owner=None, state_dir
     project_matches = cwd is not None and Path(cwd).resolve() == project.resolve()
     result = {"completed": finished, "project_matches": project_matches,
               "loader_body_before_work": any(i < first for i in bodies), "checkpoint_before_work": bool(checkpoints),
+              "checkpoint_sources": sorted({source for _, source, _ in checkpoints}),
               "missing_full_reads_before_work": missing, "undeclared_required": undeclared,
               "forbidden_reads": unwanted, "owner_used": has_owner}
     result["pass"] = finished and project_matches and bool(checkpoints) and not missing and not undeclared and not unwanted and has_owner

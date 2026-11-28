@@ -63,8 +63,8 @@ and trust its exact hook locally. Windows retains instruction-based RTK guidance
 
 On Mac, `make restore-claude-rulebook` merges the repository-owned hook adapter
 into local Claude settings; `make claude-rulebook-check` checks its definitions.
-Claude Code 2.1.295+ is required for `onFailure: block` when the gate cannot start
-or times out. Other settings, permissions and the RTK hook are retained. Setup
+Claude Code 2.1.326+ is required: `onFailure: block` covers a gate that cannot start
+or times out, and `PostToolBatch` marks the end of each tool batch. Other settings, permissions and the RTK hook are retained. Setup
 and verification defer when Claude Code is absent; bootstrap records the stage
 as deferred. Run the restore target after installing it. Version probes time out.
 The public Claude canonical-index link stays unchanged; no native imports are added.
@@ -73,17 +73,49 @@ SessionStart validates the index/inventory using metadata for deferred rules.
 InstructionsLoaded records actual native delivery of the index and always-on
 rules; successful Read results count only when their complete returned content
 matches the file. Successful loading of `init-rulebook` alone does not open the
-gate. After choosing applicable rules and necessary references from the index,
-the agent runs the printed `claude-rulebook.py ... complete --rules ...` command.
-It verifies all selected read evidence before sealing the checkpoint. No keyword
-classifier or second routing table chooses those files. Semantic selection is
-still model judgment; a deliberately incomplete selection cannot be inferred
-from file-read evidence alone.
+gate. The agent chooses applicable rules and necessary references from the index
+and reads each one completely; before the seal those Read requests are the
+prompt's selection. The agent issues no checkpoint command. It closes the
+selection with a command-free acknowledgement: a Read of the session's status
+file, `<state>/<session hash>.selection.md`, which the hook names in its guidance
+and rewrites at each request with the selected paths and anything still pending.
+The Read confirms only as the agent's last startup call: every requested read
+delivered, no startup call earlier in its tool batch, the Read itself returned,
+and no startup call after it. At the agent's next other tool call the hook
+verifies the evidence for the current session and prompt generation and seals:
+loader delivery, a valid inventory, the complete current index and always-on
+rules, a complete current read of every requested rule, and that confirmation.
+At Stop, when the agent answers without another tool, it certifies the same
+evidence without a confirmation; that certificate opens no tools, so work that
+continues in the same prompt still has to confirm first. Rule paths are matched
+by their on-disk spelling: another letter case of a path is the same rule and the
+same action gate. A requested rule or reference that was not
+delivered completely stays pending by name and keeps the gate closed, including
+one that is deleted or loses read permission after the request; restoring it is
+not delivery, and reading it completely recovers. Diagnostics and the status file
+carry paths, never file contents.
 
-Before sealing, only canonical bootstrap Read/Glob, `init-rulebook`, and the
-literal checkpoint control command are admitted. Project reads, shell commands,
-other skills and connector tools remain blocked. Action-gated rules are excluded
-from startup; once ready, their existing just-in-time policy applies. Missing
+Claude Code decides each tool call as it arrives and gives the hook no view of
+the rest of a tool batch: the PreToolUse payload names one call, the transcript
+does not yet hold the message, and only PostToolBatch lists the batch, after the
+fact. So neither a call's position nor the passing of batches can show that
+selection is complete, and before the confirmation a project or specialist call
+is held in every batch and in either callback order. A call issued in the same
+batch as a startup call, the confirmation included, is denied until a later turn.
+The remaining limit is exact: after the agent has confirmed, the hook cannot hold
+a call that precedes a new rule request in the same batch, because it admitted
+that call before the request existed. No keyword classifier or second routing
+table chooses the files. Semantic selection is still model judgment; a
+deliberately incomplete selection cannot be inferred from file-read evidence
+alone.
+
+Before sealing, only canonical bootstrap Read/Glob, `init-rulebook` and the
+status-file Read are admitted. Project reads, shell commands, other skills and
+connector tools remain blocked until the evidence validates. Action-gated rules
+are excluded from startup: they are never selection or startup evidence and stay
+closed while it is incomplete or unconfirmed. After verified startup one can be
+read as the very next action, which seals like any other call; their existing
+just-in-time policy applies. Missing
 inventory, partial/failed/stale reads and corrupt session state keep the gate
 closed. An inventory error permits only Read/Edit/Write of the canonical index
 for repair; prompts remain usable. A missed SessionStart recovers on the next
@@ -91,15 +123,18 @@ main-session event, requiring fresh explicit reads. Hook errors/timeouts block
 project tools. Stop requests completion once; if the continuation still cannot
 complete, it stops with a repair diagnostic while project tools remain closed.
 
-Each human prompt requires a fresh selection/checkpoint, reusing complete reads
-already delivered in the current context. System peer/task reports preserve the
+Each human prompt opens a new generation with its own selection, confirmation and seal, reusing
+complete reads already delivered in the current context; rules read for an
+earlier prompt are not carried over as selected. System peer/task reports preserve the
 current checkpoint, identified by host transcript provenance and prompt ID;
 when the transcript is appended after submission, resolution waits until the
 next main-agent tool or Stop. Missing provenance requires fresh selection.
 Child events identified by `agent_id` bypass this main-session adapter without
-reading or changing parent proof; its completion command is denied to children.
+reading or changing parent proof; they cannot seal it, and the explicit completion
+command is denied to children.
 This isolates accidental parent-state changes, not an agent deliberately
-rewriting local state. Read callbacks are bound to their prompt/context, so delayed old callbacks cannot repopulate a reset. SessionStart
+rewriting local state. Read callbacks are bound to their
+prompt/context, so delayed old callbacks cannot repopulate a reset. SessionStart
 on resume/clear/compaction invalidates prior read evidence and requires explicit
 Read of the index/always-on files: asynchronous native-import events cannot be
 reliably assigned to the new context. Native imports count without duplicate
@@ -108,17 +143,30 @@ it stores paths/hashes and prompt IDs, not prompts or tool contents. A fresh ses
 stale state; malformed inventory can be corrected through the index repair path. Hook setup
 errors are checked with the restore/check targets rather than bypassed.
 
+The hook writes evidence records to its callback's stderr, which the host logs
+and the model never receives: the generation each prompt/context opens, and the
+receipt of each seal with its session, generation, selection, per-file hashes,
+evidence source and triggering call. Harness callers holding the session's
+generation can still declare explicitly with `claude-rulebook.py ... complete
+--rules ...`; it verifies the same evidence and replaces the inferred selection.
+
 `tests/test_claude_rulebook.py` covers the actual hook boundary and the trace
 grader. `scripts/check-rulebook-startup.py` checks successful complete reads and
 a successful checkpoint **before** task tools, and separately checks required
-and forbidden files. It requires completed read deliveries before the checkpoint
+and forbidden files. A checkpoint is a hook receipt from a successful PreToolUse
+or Stop callback (traces need `--include-hook-events`) or the explicit command's
+receipt. A hook receipt must match the session and the generation opened by the
+latest prompt/context callback, follow the loader body and every Read delivery
+it cites, name a requested task tool as its trigger, and precede the first task
+tool result; text printed by the assistant is never read as a receipt. A receipt
+from a tool call must also cite the confirmation: a successful Read of the
+session's status file, requested after the loader body and every cited delivery
+and returned before the seal. For the
+command, it requires completed read deliveries before the checkpoint
 request and a bound successful receipt; stream-json may emit the next tool request
 before logging the previous command result. Earlier valid reads survive later
 rereads; batched Read results count only when their numbered text matches the
 whole file. Receipts bind the control command's Python independently of the
 interpreter running the checker. The runtime gate checks sealed state
-before that tool executes. Restricted harnesses must offer Bash for the literal
-checkpoint command. Eventual invocation alone cannot pass. This public adapter
-has fixture coverage, not a live-client acceptance claim.
-It targets main Claude Code sessions on Mac; it adds no Codex/Windows hook or
-subagent runtime claim.
+before that tool executes. Restricted harnesses need only Read and Skill.
+Eventual invocation alone cannot pass. This public adapter has fixture coverage. It targets main Claude Code sessions on Mac.

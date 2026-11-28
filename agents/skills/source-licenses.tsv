@@ -50,3 +50,4 @@ wshobson/agents	reviewed	pre-existing tracked source before 2026-07-03 audit har
 cloudflare/skills	Apache-2.0	https://github.com/cloudflare/skills/blob/86505e44f87d801aa1864a3c4109e9a8ae5c409f/LICENSE; inspected 2026-10-20
 GoogleChrome/modern-web-guidance	Apache-2.0	agents/skill-licenses/GoogleChrome/modern-web-guidance/LICENSE; verified at upstream 64a6d708f5a43f2cd3fde5d4d7db3905ba1bdf65
 shadcn-ui/ui	MIT	https://github.com/shadcn-ui/ui/blob/ba1503c64472b82256d9de95e2e62c5901a38e8b/LICENSE.md; inspected 2026-10-20
+obsidianmd/obsidian-skills	MIT	agents/skill-licenses/obsidianmd/obsidian-skills/LICENSE; upstream plugins/obsidian/LICENSE at 9c9560a870fd490b0e1a847f2c8401a50e2d931d

@@ -15,6 +15,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import uuid
 
 try:
@@ -23,13 +24,35 @@ except ImportError:
     fcntl = None
 
 SCRIPT = Path(__file__).resolve()
-EVENTS = ("SessionStart", "UserPromptSubmit", "InstructionsLoaded", "PreToolUse", "PostToolUse", "Stop")
+EVENTS = ("SessionStart", "UserPromptSubmit", "InstructionsLoaded", "PreToolUse", "PostToolUse",
+          "PostToolBatch", "Stop")
 ACTION_REFERENCE_DIRS = ("attribution", "lifecycle")
 SHELL_OPERATORS = "`$;&|<>\n\r"
 
 
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def current(path):
+    """Digest of a readable file; None when it cannot be read, and so can never be evidence."""
+    try:
+        return digest(path)
+    except OSError:
+        return None
+
+
+def confirmation(state_dir, session_id):
+    """The session's selection status file. Reading it is the command-free acknowledgement step."""
+    return state_dir / (hashlib.sha256(session_id.encode()).hexdigest() + ".selection.md")
+
+
+def confirms(state_dir, session_id, value):
+    """Whether a Read input names this session's selection status file."""
+    try:
+        return Path(value).expanduser().resolve() == confirmation(state_dir, session_id).resolve()
+    except (TypeError, ValueError, AttributeError, RuntimeError):  # RuntimeError: "~unknown-user/..."
+        return False
 
 
 def inventory(root):
@@ -87,10 +110,32 @@ def session(args, session_id):
             write(path, data)
 
 
+def spelled(root, name):
+    """The on-disk spelling of a path under root, when another spelling reaches the same entry.
+
+    A case-insensitive or normalising volume resolves several spellings to one file, while the
+    index, the always-on list and the action gates match names exactly.
+    """
+    current, parts = root, []
+    for part in Path(name).parts:
+        try:
+            entries = os.listdir(current)
+        except OSError:
+            entries = []
+        if part not in entries:
+            fold = unicodedata.normalize("NFC", part).casefold()
+            same = [entry for entry in entries if unicodedata.normalize("NFC", entry).casefold() == fold]
+            if len(same) == 1:
+                part = same[0]
+        parts.append(part)
+        current = current / part
+    return str(Path(*parts)) if parts else name
+
+
 def relative(root, value):
     try:
-        return str(Path(value).expanduser().resolve().relative_to(root))
-    except (ValueError, TypeError):
+        return spelled(root, str(Path(value).expanduser().resolve().relative_to(root)))
+    except (ValueError, TypeError, RuntimeError):  # RuntimeError: "~unknown-user/..."
         return None
 
 
@@ -98,18 +143,23 @@ def prefix(args):
     return [sys.executable, str(SCRIPT), "--rulebook", str(args.rulebook), "--state-dir", str(args.state_dir)]
 
 
-def guidance(args, session_id, generation):
-    command = shlex.join([*prefix(args), "complete", "--session", session_id,
-                          "--generation", generation, "--rules"])
+def guidance(args, session_id):
     return (
-        "Rulebook checkpoint is closed. Invoke init-rulebook, or read its full loader at "
-        + str(args.rulebook / "skills/init-rulebook/SKILL.md")
+        "Rulebook checkpoint is closed. Before answering or using any other tool, invoke init-rulebook, "
+        "or read its full loader at " + str(args.rulebook / "skills/init-rulebook/SKILL.md")
         + " if the skill is unavailable. Read the canonical index at " + str(args.rulebook / "AGENTS.md")
-        + "; inventory with Glob path=" + str(args.rulebook / "rules") + " pattern=*.md. Use the index to choose "
-        "only currently applicable rules and necessary references. Read them completely before project access. "
-        "Native always-on imports count when observed; action gates remain just-in-time. "
-        "After loading, run this Bash command followed by the selected rulebook-relative paths "
-        "(for example rules/20-code-posture.md); use no paths when none apply: " + command
+        + "; this hook validates the rules inventory against it (Glob path=" + str(args.rulebook / "rules")
+        + " pattern=*.md is admitted). Use the index to choose only currently applicable rules and necessary "
+        "references, and Read each one completely in a single whole-file Read before project access. Those "
+        "reads select the rules for this prompt. Native always-on imports count when observed; action gates "
+        "remain just-in-time. Run no command for the checkpoint. When every read you requested has returned, "
+        "or when no further rule applies, confirm the selection: Read "
+        + str(confirmation(args.state_dir, session_id)) + " in a tool batch of its own, as your last "
+        "startup call. It reports what is confirmed or still pending. After it returns, continue with the "
+        "request as usual: the host hook validates this evidence and seals at your next tool call, which "
+        "then proceeds (a skill, a project read, any tool). Any other call before that is refused; reissue "
+        "it afterwards. Load and confirm before answering as well, even when the answer needs no other "
+        "tool. Nothing else runs while evidence is incomplete."
     )
 
 
@@ -127,17 +177,30 @@ def required(root, selected, groups, base):
     return list(dict.fromkeys([*base, *selected]))
 
 
+def selectable(root, groups, name):
+    """A startup-eligible rule or reference: canonical visible Markdown outside every action gate."""
+    try:
+        required(root, [name], groups, [])
+    except ValueError:
+        return False
+    return True
+
+
 def pending(args, data, groups, base):
     if not data.get("started") or data.get("root") != str(args.rulebook):
         return ["fresh SessionStart initialization"]
-    needed = required(args.rulebook, data.get("selected"), groups, base)
+    selected = data.get("selected")
+    if not isinstance(selected, list) or not all(isinstance(n, str) for n in selected):
+        raise ValueError("declare selected paths with complete --rules")
     missing = []
-    loader = args.rulebook / "skills/init-rulebook/SKILL.md"
-    if data.get("loader") != digest(loader):
+    loader = current(args.rulebook / "skills/init-rulebook/SKILL.md")
+    if loader is None or data.get("loader") != loader:
         missing.append("init-rulebook")
-    for name in needed:
-        current = digest(args.rulebook / name)
-        if current not in (data.get("reads", {}).get(name), data.get("native", {}).get(name)):
+    for name in dict.fromkeys([*base, *selected]):
+        # A selected path that is no longer a readable canonical rule stays pending by name: only its
+        # complete current contents are delivery, and a missing or unreadable file has none.
+        value = current(args.rulebook / name) if name in base or selectable(args.rulebook, groups, name) else None
+        if value is None or value not in (data.get("reads", {}).get(name), data.get("native", {}).get(name)):
             missing.append(name)
     return missing
 
@@ -167,18 +230,59 @@ def full_read(args, event):
     path = args.rulebook / name
     if not path.is_file() or not isinstance(file.get("content"), str):
         return None
-    # Read strips the final newline; compare the actual returned text, not just
-    # its requested limit or a successful tool status.
-    if file["content"].rstrip("\n") != path.read_text().rstrip("\n"):
+    try:
+        # Read strips the final newline; compare the actual returned text, not just
+        # its requested limit or a successful tool status.
+        if file["content"].rstrip("\n") != path.read_text().rstrip("\n"):
+            return None
+        return name, digest(path)
+    except OSError:
         return None
-    return name, digest(path)
+
+
+def reopen(data, generation):
+    """Bind a new prompt/context: nothing is selected, requested, confirmed, sealed or in flight for it yet."""
+    data.update(selected=None, requested=[], sealed=False, loading=False, confirmed=None, confirming=None,
+                answered=False, generation=generation, inflight={})
+
+
+def status(data, missing, late):
+    """Text of the selection status file: paths and state only, never prompt or rule contents."""
+    selected = ", ".join(data.get("selected") or []) or "none"
+    if missing:
+        lines = ["Rulebook selection for this request: not confirmed.",
+                 "Still pending: " + ", ".join(missing) + ".",
+                 "Read each pending item completely. Then read this file again in a later tool batch, by itself."]
+    elif late:
+        lines = ["Rulebook selection for this request: not confirmed.",
+                 "This read shared a tool batch with startup calls whose results you had not seen.",
+                 "Read this file again in your next turn, in a tool batch of its own."]
+    else:
+        lines = ["Rulebook selection for this request: confirmed.",
+                 "Selected rules and references: " + selected + ".",
+                 "Continue with the request; the checkpoint seals at your next tool call.",
+                 "If another rule or reference applies after all, read it completely before any other call, "
+                 "then read this file again."]
+    return "\n".join(lines) + "\n"
 
 
 def reset(data, root, source, native=None):
     data.clear()
     data.update(started=True, root=str(root), source=source, native=native or {}, reads={},
-                selected=None, sealed=False, generation=uuid.uuid4().hex, inflight={},
                 accept_native=source == "startup")
+    reopen(data, uuid.uuid4().hex)
+
+
+def receipt(args, data, session_id, groups, base, **binding):
+    """Certificate for a sealed checkpoint; raises when the selection is not fully evidenced paths."""
+    needed = required(args.rulebook, data["selected"], groups, base)
+    evidence = {name: {"sha256": digest(args.rulebook / name),
+        "source": "Read" if data.get("reads", {}).get(name) == digest(args.rulebook / name) else "InstructionsLoaded"}
+        for name in needed}
+    return {"rulebook_ready": True, "rulebook": str(args.rulebook), "session": session_id,
+        "python": str(Path(sys.executable).resolve()),
+        "generation": data["generation"], "selected": data["selected"], "required": needed,
+        "loader_sha256": digest(args.rulebook / "skills/init-rulebook/SKILL.md"), "evidence": evidence, **binding}
 
 
 def system_prompt(event, prompt_id):
@@ -209,7 +313,8 @@ def stop_failure(event, message):
     return {"decision": "block", "reason": message}
 
 
-def hook(args, event):
+def hook(args, event, report=lambda record: None):
+    """Decide one host callback. `report` receives host-side evidence records, never model context."""
     if not isinstance(event, dict) or not isinstance(event.get("tool_input", {}), dict):
         raise ValueError("invalid hook payload")
     kind = event.get("hook_event_name")
@@ -231,14 +336,16 @@ def hook(args, event):
             native = (data.get("native", {}) if not data.get("started")
                       and event.get("source", "startup") == "startup" else {})
             reset(data, args.rulebook, event.get("source", "startup"), native)
+            report({"rulebook_checkpoint": "open", "session": sid, "generation": data["generation"]})
         elif kind != "InstructionsLoaded" and (not data.get("started") or data.get("root") != str(args.rulebook)):
             # A failed/timed-out SessionStart is recoverable without /clear.
             # Do not certify old imports or reads in this recovery context.
             reset(data, args.rulebook, "recovery")
+            report({"rulebook_checkpoint": "open", "session": sid, "generation": data["generation"]})
         if kind in ("PreToolUse", "Stop") and data.get("submitted_prompt"):
             submitted = data.pop("submitted_prompt")
             if not system_prompt(event, submitted["id"]):
-                data.update(selected=None, sealed=False, generation=submitted["generation"], inflight={})
+                reopen(data, submitted["generation"])
             else:
                 # The submit hook already announced this token. Adopt it without
                 # reopening selection, so a reseal with it is not refused as stale.
@@ -254,10 +361,15 @@ def hook(args, event):
             if isinstance(prompt_id, str) and prompt_id:
                 data["submitted_prompt"] = {"id": prompt_id, "generation": generation}
             else:
-                data.update(selected=None, sealed=False, generation=generation, inflight={})
+                reopen(data, generation)
+            report({"rulebook_checkpoint": "open", "session": sid, "generation": generation})
             return {"hookSpecificOutput": {"hookEventName": kind, "additionalContext":
                 "For a new user request, reselect applicable rules. System/peer reports do not open a new request. "
-                + guidance(args, sid, generation)}}
+                + guidance(args, sid)}}
+        if kind == "PostToolBatch":
+            # Every result of the batch has reached the model: its next turn may close the selection.
+            data["loading"] = False
+            return {}
         try:
             groups, base = inventory(args.rulebook)
         except (OSError, ValueError):
@@ -272,11 +384,13 @@ def hook(args, event):
                 return {"hookSpecificOutput": {"hookEventName": kind, "permissionDecision": "deny", "permissionDecisionReason": message}}
             return {"hookSpecificOutput": {"hookEventName": kind, "additionalContext": message}} if kind == "SessionStart" else {}
         if kind == "SessionStart":
-            return {"hookSpecificOutput": {"hookEventName": kind, "additionalContext": guidance(args, sid, data["generation"])}}
+            return {"hookSpecificOutput": {"hookEventName": kind, "additionalContext": guidance(args, sid)}}
         if kind == "InstructionsLoaded":
             name = relative(args.rulebook, event.get("file_path"))
             if name in base and (not data.get("started") or data.get("accept_native")):
-                data.setdefault("native", {})[name] = digest(args.rulebook / name)
+                value = current(args.rulebook / name)
+                if value:
+                    data.setdefault("native", {})[name] = value
             return {}
         if kind == "PostToolUse":
             observed = data.get("inflight", {}).pop(event.get("tool_use_id"), None)
@@ -288,6 +402,9 @@ def hook(args, event):
                     and isinstance(response, dict) and response.get("success") is True
                     and response.get("commandName") == "init-rulebook"):
                 data["loader"] = digest(args.rulebook / "skills/init-rulebook/SKILL.md")
+            elif tool == "Read" and data.get("confirming") and event.get("tool_use_id") == data["confirming"]:
+                # The acknowledgement returned. It takes effect once its tool batch has ended.
+                data.update(confirmed=data["confirming"], confirming=None)
             elif tool == "Read":
                 proof = full_read(args, event)
                 if proof:
@@ -297,14 +414,41 @@ def hook(args, event):
                     elif name == "AGENTS.md" or name.startswith("rules/"):
                         data.setdefault("reads", {})[name] = value
             return {}
+        if not data.get("sealed"):
+            # Until the seal, the selection is exactly the startup reads this prompt requested. A
+            # requested path is never dropped: it stays pending until its contents are delivered.
+            data["requested"] = list(data.get("requested") or [])
+            data["selected"] = list(data["requested"])
         try:
             missing = pending(args, data, groups, base)
         except ValueError:
             missing = ["selection declaration"]
         ready = data.get("sealed") and not missing
-        instructions = guidance(args, sid, data.get("generation", "missing-startup"))
+        instructions = guidance(args, sid)
+
+        def seal(confirmed=None, **trigger):
+            # Host-side seal. It needs the evidence `complete` verifies, for this prompt's generation:
+            # loader delivery, valid inventory, and complete current reads of the index, the always-on
+            # rules and every rule this prompt requested. An attempted read is pending, never delivery.
+            # At a tool call it also cites the confirmation that closed the selection.
+            if data.get("sealed") or missing:
+                return False
+            if kind == "Stop":
+                # An answer that used no other tool is certified once, and that opens nothing: work
+                # continued in this generation still has to confirm the selection first.
+                if not data.get("answered"):
+                    data["answered"] = True
+                    report(receipt(args, data, sid, groups, base, sealed_by="hook", trigger={"event": kind}))
+                return True
+            data["sealed"] = True
+            binding = {"confirmation": confirmed} if confirmed else {}
+            report(receipt(args, data, sid, groups, base, sealed_by="hook", trigger={"event": kind, **trigger}, **binding))
+            return True
+
         if kind == "Stop":
-            return {} if ready else stop_failure(event, instructions)
+            # The model has answered after every delivery, so no tool batch is still open.
+            data["loading"] = False
+            return {} if ready or seal() else stop_failure(event, instructions + " Pending: " + ", ".join(missing))
         if kind != "PreToolUse":
             return {}
         tool = event.get("tool_name")
@@ -315,26 +459,70 @@ def hook(args, event):
             if isinstance(tool_id, str) and tool_id and data.get("generation"):
                 data.setdefault("inflight", {})[tool_id] = data["generation"]
             return {}
+        def startup(confirming=None):
+            # Every startup call reopens the selection: it withdraws an earlier confirmation and an
+            # earlier Stop certificate, and holds the rest of its tool batch.
+            data.update(loading=True, confirmed=None, confirming=confirming, answered=False)
+
+        if tool == "Read" and confirms(args.state_dir, sid, value.get("file_path")):
+            # The command-free acknowledgement step. The hook decides one call at a time and cannot
+            # see what else a tool batch will hold, so only the model can say its selection is closed.
+            # It counts as the model's last startup call: every requested read delivered and seen,
+            # which excludes a batch that already holds a startup call.
+            late = bool(data.get("loading")) and not data.get("sealed")
+            confirmation(args.state_dir, sid).write_text(status(data, missing, late))
+            if data.get("sealed"):
+                return {}
+            tool_id = event.get("tool_use_id")
+            startup(tool_id if not missing and not late and isinstance(tool_id, str) and tool_id else None)
+            return observe()
         if ready:
             if name or (tool == "Skill" and value.get("skill") == "init-rulebook"):
                 return observe()
             return {}
+
+        def load(selection=None):
+            # A startup call. Its result reaches the model only after this tool batch, so no call of
+            # the same batch may seal; before the seal a rule/reference Read also declares selection.
+            # The path must be readable when requested; if it disappears afterwards it stays pending.
+            # Any startup call withdraws an earlier confirmation: the confirmation comes last.
+            if not data.get("sealed"):
+                startup()
+                if (selection and selection not in base and selection not in data["requested"]
+                        and selectable(args.rulebook, groups, selection)):
+                    data["requested"].append(selection)
+            return observe()
+
         if tool == "Read" and name:
             if name == "AGENTS.md" or name == "skills/init-rulebook/SKILL.md":
-                return observe()
+                return load()
             if (name.startswith("rules/") and Path(name).suffix == ".md"
                     and not any(part.startswith(".") for part in Path(name).parts)):
                 top = Path(name).parts[1]
                 if not groups.get(top, "").startswith("Action-gated") and top not in ACTION_REFERENCE_DIRS:
-                    return observe()
+                    return load(name)
         if (tool == "Glob" and relative(args.rulebook, value.get("path")) == "rules"
                 and value.get("pattern") in ("*", "*.md")):
+            if not data.get("sealed"):
+                startup()
             return {}
         if tool == "Skill" and value.get("skill") == "init-rulebook":
-            return observe()
+            return load()
         if tool == "Bash" and is_completion(args, value.get("command"), sid, data.get("generation", "missing-startup")):
             return {}
-        reason = instructions + " Pending: " + ", ".join(missing)
+        # Any other call is project, specialist, connector or just-in-time rule access. It seals and runs
+        # once the model has confirmed its selection with complete evidence and that batch has ended,
+        # so an action-gated rule can be the first action after startup but never part of it. The
+        # passing of tool batches alone admits nothing: a later call of any batch may request a rule.
+        if (data.get("confirmed") and not data.get("loading")
+                and seal(data["confirmed"], tool=tool, tool_use_id=event.get("tool_use_id"))):
+            return observe() if name else {}
+        waiting = missing or (
+            ["a later turn (calls issued in a tool batch with startup calls wait for its results; reissue "
+             "this call next turn)"] if data.get("loading") else
+            ["selection confirmation (Read " + str(confirmation(args.state_dir, sid))
+             + " in a tool batch of its own; no command is involved)"])
+        reason = instructions + " Pending: " + ", ".join(waiting)
         return {"hookSpecificOutput": {"hookEventName": kind, "permissionDecision": "deny", "permissionDecisionReason": reason}}
 
 
@@ -346,7 +534,7 @@ def definition(args):
         if event == "PreToolUse":
             entry["onFailure"] = "block"
         group = {"hooks": [entry]}
-        if event in ("PreToolUse", "Stop", "InstructionsLoaded"):
+        if event in ("PreToolUse", "Stop", "InstructionsLoaded"):  # PostToolBatch takes no matcher
             group["matcher"] = "*"
         if event == "PostToolUse":
             group["matcher"] = "Read|Skill"
@@ -370,8 +558,8 @@ def configure(args):
         raise ValueError("Claude Code is required")
     version = subprocess.check_output([executable, "--version"], text=True, timeout=10)
     match = re.search(r"(\d+)\.(\d+)\.(\d+)", version)
-    if not match or tuple(map(int, match.groups())) < (2, 1, 295):
-        raise ValueError("Claude Code 2.1.295+ is required for fail-closed hook errors")
+    if not match or tuple(map(int, match.groups())) < (2, 1, 326):
+        raise ValueError("Claude Code 2.1.326+ is required for fail-closed hook errors and tool-batch boundaries")
     path = args.settings.resolve()
     data = json.loads(path.read_text()) if path.exists() else {}
     if not isinstance(data, dict) or not isinstance(data.get("hooks", {}), dict):
@@ -413,27 +601,24 @@ def main():
             configure(args)
         elif args.action == "hook":
             event = json.load(sys.stdin)
-            print(json.dumps(hook(args, event)))
+            # Evidence records go to stderr: the host logs them with the callback, the model never sees them.
+            print(json.dumps(hook(args, event, lambda record: print(json.dumps(record), file=sys.stderr))))
         else:
             groups, base = inventory(args.rulebook)
             with session(args, args.session) as data:
                 if not args.generation or args.generation != data.get("generation"):
                     print("Checkpoint belongs to a different prompt/context; use the current hook command.", file=sys.stderr)
                     return 2
+                # Explicit declaration for harness callers; the hook seals the same evidence unaided.
                 data.update(selected=args.rules, sealed=False)
+                required(args.rulebook, args.rules, groups, base)
                 missing = pending(args, data, groups, base)
+                data["requested"] = list(args.rules)
                 if missing:
                     print("Complete reads still needed: " + ", ".join(missing), file=sys.stderr)
                     return 2
                 data["sealed"] = True
-                needed = required(args.rulebook, args.rules, groups, base)
-                evidence = {name: {"sha256": digest(args.rulebook / name),
-                    "source": "Read" if data.get("reads", {}).get(name) == digest(args.rulebook / name) else "InstructionsLoaded"}
-                    for name in needed}
-                print(json.dumps({"rulebook_ready": True, "rulebook": str(args.rulebook), "session": args.session,
-                    "python": str(Path(sys.executable).resolve()),
-                    "generation": args.generation, "selected": args.rules, "required": needed,
-                    "loader_sha256": digest(args.rulebook / "skills/init-rulebook/SKILL.md"), "evidence": evidence}))
+                print(json.dumps(receipt(args, data, args.session, groups, base)))
     except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
         # Settings/prompt/tool payloads may contain secrets. Do not echo parser
         # excerpts or arbitrary input in errors. PreToolUse fails closed.

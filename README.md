@@ -282,9 +282,10 @@ also apply and check the managed keys without replacing Claude's other settings.
 
 `make restore-claude-rulebook` installs the Mac Claude Code startup checkpoint
 without replacing RTK, attribution, permissions or unrelated hooks. It requires
-Claude Code 2.1.295+ and defers when the CLI is absent. New sessions must load the
-canonical rulebook and finish the hook's checkpoint command before project tools
-can run. The hook verifies complete reads of the selected rules/references;
+Claude Code 2.1.326+ and defers when the CLI is absent. New sessions must load the
+canonical rulebook and confirm their rule selection by reading a status file
+before project tools can run; the hook then seals the checkpoint itself, with no
+command from the agent. It verifies complete reads of the selected rules/references;
 conditional selection and action gates still belong to the canonical index.
 `make claude-rulebook-check` checks the installed definitions. See
 [the adapter contract](agents/CLIENTS.md#claude-code-startup-checkpoint) for recovery,

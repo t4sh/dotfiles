@@ -1,6 +1,6 @@
 ---
-generated: 2026-11-21T01:10:41+05:30
-skills_count: 149
+generated: 2026-11-28T23:13:40+05:30
+skills_count: 156
 gated_count: 0
 lock_file: ../.skill-lock.json
 lock_version: 4
@@ -17,7 +17,7 @@ When this file is asked to be updated. Update the following
 
 # Skills Inventory
 
-> **149 managed skills** — 146 remote + 3 local
+> **156 managed skills** — 153 remote + 3 local
 
 | # | Skill Name | Source | Disk Location | Remark |
 |---|-----------|--------|---------------|--------|
@@ -60,116 +60,123 @@ When this file is asked to be updated. Update the following
 | 37 | creative-design | cerico/macfair | `~/.agents/skills/creative-design/` | — |
 | 38 | creative/typographic-poster-design | local | `~/.agents/skills/creative/typographic-poster-design/` | — |
 | 39 | debug | anthropics/knowledge-work-plugins | `~/.agents/skills/debug/` | — |
-| 40 | deploy-checklist | anthropics/knowledge-work-plugins | `~/.agents/skills/deploy-checklist/` | — |
-| 41 | design-handoff | anthropics/knowledge-work-plugins | `~/.agents/skills/design-handoff/` | Dev handoff spec template |
-| 42 | design-system | anthropics/knowledge-work-plugins | `~/.agents/skills/design-system/` | — |
-| 43 | design-taste-frontend | Leonxlnx/taste-skill | `~/.agents/skills/design-taste-frontend/` | — |
-| 44 | design-token-audit | Owl-Listener/designer-skills | `~/.agents/skills/design-token-audit/` | — |
-| 45 | design-tokens | julianoczkowski/designer-skills | `~/.agents/skills/design-tokens/` | — |
-| 46 | diagnosing-bugs | mattpocock/skills | `~/.agents/skills/diagnosing-bugs/` | — |
-| 47 | discord-harvest | t4sh/skills4sh | `~/.agents/skills/discord-harvest/` | — |
-| 48 | documentation | anthropics/knowledge-work-plugins | `~/.agents/skills/documentation/` | — |
-| 49 | domain-modeling | mattpocock/skills | `~/.agents/skills/domain-modeling/` | — |
-| 50 | durable-objects | cloudflare/skills | `~/.agents/skills/durable-objects/` | — |
-| 51 | eleventy-nunjucks | t4sh/skills4sh | `~/.agents/skills/eleventy-nunjucks/` | — |
-| 52 | emil-design-eng | emilkowalski/skills | `~/.agents/skills/emil-design-eng/` | — |
-| 53 | explain-interface | jakubkrehel/skills | `~/.agents/skills/explain-interface/` | — |
-| 54 | extract-design-system | arvindrk/extract-design-system | `~/.agents/skills/extract-design-system/` | — |
-| 55 | figma-to-code | t4sh/skills4sh | `~/.agents/skills/figma-to-code/` | Custom Figma-to-code workflow |
-| 56 | file-organizer | ComposioHQ/awesome-claude-skills | `~/.agents/skills/file-organizer/` | — |
-| 57 | find-animation-opportunities | emilkowalski/skills | `~/.agents/skills/find-animation-opportunities/` | — |
-| 58 | find-skills | vercel-labs/skills | `~/.agents/skills/find-skills/` | Skill discovery meta-skill |
-| 59 | fluid-functionalism | mickadesign/fluid-functionalism | `~/.agents/skills/fluid-functionalism/` | — |
-| 60 | frameworks-on-cloudflare | cloudflare/skills | `~/.agents/skills/frameworks-on-cloudflare/` | — |
-| 61 | frontend-design | anthropics/skills | `~/.agents/skills/frontend-design/` | — |
-| 62 | gateway-workers | cloudflare/skills | `~/.agents/skills/gateway-workers/` | — |
-| 63 | git-commit | github/awesome-copilot | `~/.agents/skills/git-commit/` | Only awesome-copilot skill retained |
-| 64 | git-flow-branch-creator | github/awesome-copilot | `~/.agents/skills/git-flow-branch-creator/` | — |
-| 65 | git-guardrails-claude-code | mattpocock/skills | `~/.agents/skills/git-guardrails-claude-code/` | — |
-| 66 | grill-me | mattpocock/skills | `~/.agents/skills/grill-me/` | — |
-| 67 | grill-with-docs | mattpocock/skills | `~/.agents/skills/grill-with-docs/` | — |
-| 68 | grilling | mattpocock/skills | `~/.agents/skills/grilling/` | — |
-| 69 | hairline-adopt | lucasmarkes/hairline | `~/.agents/skills/hairline-adopt/` | — |
-| 70 | hairline-create | lucasmarkes/hairline | `~/.agents/skills/hairline-create/` | — |
-| 71 | hallmark | Nutlope/hallmark | `~/.agents/skills/hallmark/` | — |
-| 72 | handoff | mattpocock/skills | `~/.agents/skills/handoff/` | — |
-| 73 | imagegen-frontend-mobile | Leonxlnx/imagegen-skills | `~/.agents/skills/imagegen-frontend-mobile/` | — |
-| 74 | imagegen-frontend-web | Leonxlnx/imagegen-skills | `~/.agents/skills/imagegen-frontend-web/` | — |
-| 75 | impeccable | pbakaus/impeccable | `~/.agents/skills/impeccable/` | — |
-| 76 | implement | mattpocock/skills | `~/.agents/skills/implement/` | — |
-| 77 | improve | shadcn/improve | `~/.agents/skills/improve/` | — |
-| 78 | improve-animations | emilkowalski/skills | `~/.agents/skills/improve-animations/` | — |
-| 79 | improve-codebase-architecture | mattpocock/skills | `~/.agents/skills/improve-codebase-architecture/` | — |
-| 80 | init-rulebook | t4sh/skills4sh | `~/.agents/skills/init-rulebook/` | — |
-| 81 | interface-review | jakubkrehel/skills | `~/.agents/skills/interface-review/` | — |
-| 82 | k2 | cloudflare/skills | `~/.agents/skills/k2/` | — |
-| 83 | localhost-screenshots | t4sh/skills4sh | `~/.agents/skills/localhost-screenshots/` | — |
-| 84 | loop-me | mattpocock/skills | `~/.agents/skills/loop-me/` | — |
-| 85 | marketing-psychology | coreyhaines31/marketingskills | `~/.agents/skills/marketing-psychology/` | — |
-| 86 | migrate-to-shoehorn | mattpocock/skills | `~/.agents/skills/migrate-to-shoehorn/` | — |
-| 87 | modern-web-guidance | GoogleChrome/modern-web-guidance | `~/.agents/skills/modern-web-guidance/` | — |
-| 88 | monorepo-management | wshobson/agents | `~/.agents/skills/monorepo-management/` | — |
-| 89 | nextjs-on-cloudflare | cloudflare/skills | `~/.agents/skills/nextjs-on-cloudflare/` | — |
-| 90 | pdf-harvester | mindmorass/reflex | `~/.agents/skills/pdf-harvester/` | — |
-| 91 | pick-ui-library | emilkowalski/skills | `~/.agents/skills/pick-ui-library/` | — |
-| 92 | playwright | openai/skills | `~/.agents/skills/playwright/` | — |
-| 93 | ponytail | DietrichGebert/ponytail | `~/.agents/skills/ponytail/` | — |
-| 94 | ponytail-audit | DietrichGebert/ponytail | `~/.agents/skills/ponytail-audit/` | — |
-| 95 | ponytail-help | DietrichGebert/ponytail | `~/.agents/skills/ponytail-help/` | — |
-| 96 | ponytail-review | DietrichGebert/ponytail | `~/.agents/skills/ponytail-review/` | — |
-| 97 | prototype | mattpocock/skills | `~/.agents/skills/prototype/` | — |
-| 98 | research | mattpocock/skills | `~/.agents/skills/research/` | — |
-| 99 | research-synthesis | anthropics/knowledge-work-plugins | `~/.agents/skills/research-synthesis/` | UX research synthesis template |
-| 100 | review-animations | emilkowalski/skills | `~/.agents/skills/review-animations/` | — |
-| 101 | sandbox-migrate-to-next | cloudflare/skills | `~/.agents/skills/sandbox-migrate-to-next/` | — |
-| 102 | sandbox-next | cloudflare/skills | `~/.agents/skills/sandbox-next/` | — |
-| 103 | sandbox-stable | cloudflare/skills | `~/.agents/skills/sandbox-stable/` | — |
-| 104 | scaffold-exercises | mattpocock/skills | `~/.agents/skills/scaffold-exercises/` | — |
-| 105 | seo-audit | coreyhaines31/marketingskills | `~/.agents/skills/seo-audit/` | — |
-| 106 | setup-matt-pocock-skills | mattpocock/skills | `~/.agents/skills/setup-matt-pocock-skills/` | — |
-| 107 | setup-pre-commit | mattpocock/skills | `~/.agents/skills/setup-pre-commit/` | — |
-| 108 | setup-ts-deep-modules | mattpocock/skills | `~/.agents/skills/setup-ts-deep-modules/` | — |
-| 109 | shadcn | shadcn-ui/ui | `~/.agents/skills/shadcn/` | — |
-| 110 | skill-architect | t4sh/skills4sh | `~/.agents/skills/skill-architect/` | — |
-| 111 | skill-creator | openai/skills | `~/.agents/skills/skill-creator/` | — |
-| 112 | skill-inspector | NVIDIA/SkillSpector | `~/.agents/skills/skill-inspector/` | — |
-| 113 | stageshow | benjitaylor/skills | `~/.agents/skills/stageshow/` | — |
-| 114 | state-machine | jakubkrehel/skills | `~/.agents/skills/state-machine/` | — |
-| 115 | sync-figma-token | firebenders/sync-figma-token-skill | `~/.agents/skills/sync-figma-token/` | — |
-| 116 | system-design | anthropics/knowledge-work-plugins | `~/.agents/skills/system-design/` | — |
-| 117 | tailwind-design-system | wshobson/agents | `~/.agents/skills/tailwind-design-system/` | — |
-| 118 | tauri-v2 | nodnarbnitram/claude-code-extensions | `~/.agents/skills/tauri-v2/` | — |
-| 119 | tdd | mattpocock/skills | `~/.agents/skills/tdd/` | — |
-| 120 | teach | mattpocock/skills | `~/.agents/skills/teach/` | — |
-| 121 | tech-debt | anthropics/knowledge-work-plugins | `~/.agents/skills/tech-debt/` | — |
-| 122 | theme-factory | anthropics/skills | `~/.agents/skills/theme-factory/` | — |
-| 123 | to-questionnaire | mattpocock/skills | `~/.agents/skills/to-questionnaire/` | — |
-| 124 | to-spec | mattpocock/skills | `~/.agents/skills/to-spec/` | — |
-| 125 | to-tickets | mattpocock/skills | `~/.agents/skills/to-tickets/` | — |
-| 126 | top-design | wondelai/skills | `~/.agents/skills/top-design/` | — |
-| 127 | triage | mattpocock/skills | `~/.agents/skills/triage/` | — |
-| 128 | turnstile-spin | cloudflare/skills | `~/.agents/skills/turnstile-spin/` | — |
-| 129 | typesafe-ai | typesafe-ai/skills | `~/.agents/skills/typesafe-ai/` | — |
-| 130 | ui-animation | mblode/agent-skills | `~/.agents/skills/ui-animation/` | — |
-| 131 | ui-ux-pro-max | nextlevelbuilder/ui-ux-pro-max-skill | `~/.agents/skills/ui-ux-pro-max/` | — |
-| 132 | user-research | anthropics/knowledge-work-plugins | `~/.agents/skills/user-research/` | — |
-| 133 | variant | jakubkrehel/skills | `~/.agents/skills/variant/` | — |
-| 134 | vercel-composition-patterns | vercel-labs/agent-skills | `~/.agents/skills/vercel-composition-patterns/` | — |
-| 135 | vocabulary | index-how/vocabulary | `~/.agents/skills/vocabulary/` | — |
-| 136 | wait-what | mattpocock/skills | `~/.agents/skills/wait-what/` | — |
-| 137 | wayfinder | mattpocock/skills | `~/.agents/skills/wayfinder/` | — |
-| 138 | web-design-guidelines | vercel-labs/agent-skills | `~/.agents/skills/web-design-guidelines/` | — |
-| 139 | web-perf | cloudflare/skills | `~/.agents/skills/web-perf/` | — |
-| 140 | web-typography | wondelai/skills | `~/.agents/skills/web-typography/` | — |
-| 141 | wizard | mattpocock/skills | `~/.agents/skills/wizard/` | — |
-| 142 | workers-best-practices | cloudflare/skills | `~/.agents/skills/workers-best-practices/` | — |
-| 143 | workers-development | cloudflare/skills | `~/.agents/skills/workers-development/` | — |
-| 144 | workers-profiling | cloudflare/skills | `~/.agents/skills/workers-profiling/` | — |
-| 145 | wrangler | cloudflare/skills | `~/.agents/skills/wrangler/` | — |
-| 146 | writing-beats | mattpocock/skills | `~/.agents/skills/writing-beats/` | — |
-| 147 | writing-for-agents | mattpocock/skills | `~/.agents/skills/writing-for-agents/` | — |
-| 148 | writing-fragments | mattpocock/skills | `~/.agents/skills/writing-fragments/` | — |
-| 149 | writing-shape | mattpocock/skills | `~/.agents/skills/writing-shape/` | — |
+| 40 | defuddle | obsidianmd/obsidian-skills | `~/.agents/skills/defuddle/` | — |
+| 41 | deploy-checklist | anthropics/knowledge-work-plugins | `~/.agents/skills/deploy-checklist/` | — |
+| 42 | design-handoff | anthropics/knowledge-work-plugins | `~/.agents/skills/design-handoff/` | Dev handoff spec template |
+| 43 | design-system | anthropics/knowledge-work-plugins | `~/.agents/skills/design-system/` | — |
+| 44 | design-taste-frontend | Leonxlnx/taste-skill | `~/.agents/skills/design-taste-frontend/` | — |
+| 45 | design-token-audit | Owl-Listener/designer-skills | `~/.agents/skills/design-token-audit/` | — |
+| 46 | design-tokens | julianoczkowski/designer-skills | `~/.agents/skills/design-tokens/` | — |
+| 47 | diagnosing-bugs | mattpocock/skills | `~/.agents/skills/diagnosing-bugs/` | — |
+| 48 | discord-harvest | t4sh/skills4sh | `~/.agents/skills/discord-harvest/` | — |
+| 49 | documentation | anthropics/knowledge-work-plugins | `~/.agents/skills/documentation/` | — |
+| 50 | domain-modeling | mattpocock/skills | `~/.agents/skills/domain-modeling/` | — |
+| 51 | durable-objects | cloudflare/skills | `~/.agents/skills/durable-objects/` | — |
+| 52 | eleventy-nunjucks | t4sh/skills4sh | `~/.agents/skills/eleventy-nunjucks/` | — |
+| 53 | emil-design-eng | emilkowalski/skills | `~/.agents/skills/emil-design-eng/` | — |
+| 54 | explain-interface | jakubkrehel/skills | `~/.agents/skills/explain-interface/` | — |
+| 55 | extract-design-system | arvindrk/extract-design-system | `~/.agents/skills/extract-design-system/` | — |
+| 56 | figma-to-code | t4sh/skills4sh | `~/.agents/skills/figma-to-code/` | Custom Figma-to-code workflow |
+| 57 | file-organizer | ComposioHQ/awesome-claude-skills | `~/.agents/skills/file-organizer/` | — |
+| 58 | find-animation-opportunities | emilkowalski/skills | `~/.agents/skills/find-animation-opportunities/` | — |
+| 59 | find-skills | vercel-labs/skills | `~/.agents/skills/find-skills/` | Skill discovery meta-skill |
+| 60 | fluid-functionalism | mickadesign/fluid-functionalism | `~/.agents/skills/fluid-functionalism/` | — |
+| 61 | frameworks-on-cloudflare | cloudflare/skills | `~/.agents/skills/frameworks-on-cloudflare/` | — |
+| 62 | frontend-design | anthropics/skills | `~/.agents/skills/frontend-design/` | — |
+| 63 | gateway-workers | cloudflare/skills | `~/.agents/skills/gateway-workers/` | — |
+| 64 | git-commit | github/awesome-copilot | `~/.agents/skills/git-commit/` | Only awesome-copilot skill retained |
+| 65 | git-flow-branch-creator | github/awesome-copilot | `~/.agents/skills/git-flow-branch-creator/` | — |
+| 66 | git-guardrails-claude-code | mattpocock/skills | `~/.agents/skills/git-guardrails-claude-code/` | — |
+| 67 | grill-me | mattpocock/skills | `~/.agents/skills/grill-me/` | — |
+| 68 | grill-with-docs | mattpocock/skills | `~/.agents/skills/grill-with-docs/` | — |
+| 69 | grilling | mattpocock/skills | `~/.agents/skills/grilling/` | — |
+| 70 | hairline-adopt | lucasmarkes/hairline | `~/.agents/skills/hairline-adopt/` | — |
+| 71 | hairline-create | lucasmarkes/hairline | `~/.agents/skills/hairline-create/` | — |
+| 72 | hallmark | Nutlope/hallmark | `~/.agents/skills/hallmark/` | — |
+| 73 | handoff | mattpocock/skills | `~/.agents/skills/handoff/` | — |
+| 74 | imagegen-frontend-mobile | Leonxlnx/imagegen-skills | `~/.agents/skills/imagegen-frontend-mobile/` | — |
+| 75 | imagegen-frontend-web | Leonxlnx/imagegen-skills | `~/.agents/skills/imagegen-frontend-web/` | — |
+| 76 | impeccable | pbakaus/impeccable | `~/.agents/skills/impeccable/` | — |
+| 77 | implement | mattpocock/skills | `~/.agents/skills/implement/` | — |
+| 78 | improve | shadcn/improve | `~/.agents/skills/improve/` | — |
+| 79 | improve-animations | emilkowalski/skills | `~/.agents/skills/improve-animations/` | — |
+| 80 | improve-codebase-architecture | mattpocock/skills | `~/.agents/skills/improve-codebase-architecture/` | — |
+| 81 | init-rulebook | t4sh/skills4sh | `~/.agents/skills/init-rulebook/` | — |
+| 82 | interface-review | jakubkrehel/skills | `~/.agents/skills/interface-review/` | — |
+| 83 | json-canvas | obsidianmd/obsidian-skills | `~/.agents/skills/json-canvas/` | — |
+| 84 | k2 | cloudflare/skills | `~/.agents/skills/k2/` | — |
+| 85 | knap | obsidianmd/obsidian-skills | `~/.agents/skills/knap/` | — |
+| 86 | localhost-screenshots | t4sh/skills4sh | `~/.agents/skills/localhost-screenshots/` | — |
+| 87 | loop-me | mattpocock/skills | `~/.agents/skills/loop-me/` | — |
+| 88 | marketing-psychology | coreyhaines31/marketingskills | `~/.agents/skills/marketing-psychology/` | — |
+| 89 | migrate-to-shoehorn | mattpocock/skills | `~/.agents/skills/migrate-to-shoehorn/` | — |
+| 90 | modern-web-guidance | GoogleChrome/modern-web-guidance | `~/.agents/skills/modern-web-guidance/` | — |
+| 91 | monorepo-management | wshobson/agents | `~/.agents/skills/monorepo-management/` | — |
+| 92 | nextjs-on-cloudflare | cloudflare/skills | `~/.agents/skills/nextjs-on-cloudflare/` | — |
+| 93 | obsidian-bases | obsidianmd/obsidian-skills | `~/.agents/skills/obsidian-bases/` | — |
+| 94 | obsidian-cli | obsidianmd/obsidian-skills | `~/.agents/skills/obsidian-cli/` | — |
+| 95 | obsidian-headless | obsidianmd/obsidian-skills | `~/.agents/skills/obsidian-headless/` | — |
+| 96 | obsidian-markdown | obsidianmd/obsidian-skills | `~/.agents/skills/obsidian-markdown/` | — |
+| 97 | pdf-harvester | mindmorass/reflex | `~/.agents/skills/pdf-harvester/` | — |
+| 98 | pick-ui-library | emilkowalski/skills | `~/.agents/skills/pick-ui-library/` | — |
+| 99 | playwright | openai/skills | `~/.agents/skills/playwright/` | — |
+| 100 | ponytail | DietrichGebert/ponytail | `~/.agents/skills/ponytail/` | — |
+| 101 | ponytail-audit | DietrichGebert/ponytail | `~/.agents/skills/ponytail-audit/` | — |
+| 102 | ponytail-help | DietrichGebert/ponytail | `~/.agents/skills/ponytail-help/` | — |
+| 103 | ponytail-review | DietrichGebert/ponytail | `~/.agents/skills/ponytail-review/` | — |
+| 104 | prototype | mattpocock/skills | `~/.agents/skills/prototype/` | — |
+| 105 | research | mattpocock/skills | `~/.agents/skills/research/` | — |
+| 106 | research-synthesis | anthropics/knowledge-work-plugins | `~/.agents/skills/research-synthesis/` | UX research synthesis template |
+| 107 | review-animations | emilkowalski/skills | `~/.agents/skills/review-animations/` | — |
+| 108 | sandbox-migrate-to-next | cloudflare/skills | `~/.agents/skills/sandbox-migrate-to-next/` | — |
+| 109 | sandbox-next | cloudflare/skills | `~/.agents/skills/sandbox-next/` | — |
+| 110 | sandbox-stable | cloudflare/skills | `~/.agents/skills/sandbox-stable/` | — |
+| 111 | scaffold-exercises | mattpocock/skills | `~/.agents/skills/scaffold-exercises/` | — |
+| 112 | seo-audit | coreyhaines31/marketingskills | `~/.agents/skills/seo-audit/` | — |
+| 113 | setup-matt-pocock-skills | mattpocock/skills | `~/.agents/skills/setup-matt-pocock-skills/` | — |
+| 114 | setup-pre-commit | mattpocock/skills | `~/.agents/skills/setup-pre-commit/` | — |
+| 115 | setup-ts-deep-modules | mattpocock/skills | `~/.agents/skills/setup-ts-deep-modules/` | — |
+| 116 | shadcn | shadcn-ui/ui | `~/.agents/skills/shadcn/` | — |
+| 117 | skill-architect | t4sh/skills4sh | `~/.agents/skills/skill-architect/` | — |
+| 118 | skill-creator | openai/skills | `~/.agents/skills/skill-creator/` | — |
+| 119 | skill-inspector | NVIDIA/SkillSpector | `~/.agents/skills/skill-inspector/` | — |
+| 120 | stageshow | benjitaylor/skills | `~/.agents/skills/stageshow/` | — |
+| 121 | state-machine | jakubkrehel/skills | `~/.agents/skills/state-machine/` | — |
+| 122 | sync-figma-token | firebenders/sync-figma-token-skill | `~/.agents/skills/sync-figma-token/` | — |
+| 123 | system-design | anthropics/knowledge-work-plugins | `~/.agents/skills/system-design/` | — |
+| 124 | tailwind-design-system | wshobson/agents | `~/.agents/skills/tailwind-design-system/` | — |
+| 125 | tauri-v2 | nodnarbnitram/claude-code-extensions | `~/.agents/skills/tauri-v2/` | — |
+| 126 | tdd | mattpocock/skills | `~/.agents/skills/tdd/` | — |
+| 127 | teach | mattpocock/skills | `~/.agents/skills/teach/` | — |
+| 128 | tech-debt | anthropics/knowledge-work-plugins | `~/.agents/skills/tech-debt/` | — |
+| 129 | theme-factory | anthropics/skills | `~/.agents/skills/theme-factory/` | — |
+| 130 | to-questionnaire | mattpocock/skills | `~/.agents/skills/to-questionnaire/` | — |
+| 131 | to-spec | mattpocock/skills | `~/.agents/skills/to-spec/` | — |
+| 132 | to-tickets | mattpocock/skills | `~/.agents/skills/to-tickets/` | — |
+| 133 | top-design | wondelai/skills | `~/.agents/skills/top-design/` | — |
+| 134 | triage | mattpocock/skills | `~/.agents/skills/triage/` | — |
+| 135 | turnstile-spin | cloudflare/skills | `~/.agents/skills/turnstile-spin/` | — |
+| 136 | typesafe-ai | typesafe-ai/skills | `~/.agents/skills/typesafe-ai/` | — |
+| 137 | ui-animation | mblode/agent-skills | `~/.agents/skills/ui-animation/` | — |
+| 138 | ui-ux-pro-max | nextlevelbuilder/ui-ux-pro-max-skill | `~/.agents/skills/ui-ux-pro-max/` | — |
+| 139 | user-research | anthropics/knowledge-work-plugins | `~/.agents/skills/user-research/` | — |
+| 140 | variant | jakubkrehel/skills | `~/.agents/skills/variant/` | — |
+| 141 | vercel-composition-patterns | vercel-labs/agent-skills | `~/.agents/skills/vercel-composition-patterns/` | — |
+| 142 | vocabulary | index-how/vocabulary | `~/.agents/skills/vocabulary/` | — |
+| 143 | wait-what | mattpocock/skills | `~/.agents/skills/wait-what/` | — |
+| 144 | wayfinder | mattpocock/skills | `~/.agents/skills/wayfinder/` | — |
+| 145 | web-design-guidelines | vercel-labs/agent-skills | `~/.agents/skills/web-design-guidelines/` | — |
+| 146 | web-perf | cloudflare/skills | `~/.agents/skills/web-perf/` | — |
+| 147 | web-typography | wondelai/skills | `~/.agents/skills/web-typography/` | — |
+| 148 | wizard | mattpocock/skills | `~/.agents/skills/wizard/` | — |
+| 149 | workers-best-practices | cloudflare/skills | `~/.agents/skills/workers-best-practices/` | — |
+| 150 | workers-development | cloudflare/skills | `~/.agents/skills/workers-development/` | — |
+| 151 | workers-profiling | cloudflare/skills | `~/.agents/skills/workers-profiling/` | — |
+| 152 | wrangler | cloudflare/skills | `~/.agents/skills/wrangler/` | — |
+| 153 | writing-beats | mattpocock/skills | `~/.agents/skills/writing-beats/` | — |
+| 154 | writing-for-agents | mattpocock/skills | `~/.agents/skills/writing-for-agents/` | — |
+| 155 | writing-fragments | mattpocock/skills | `~/.agents/skills/writing-fragments/` | — |
+| 156 | writing-shape | mattpocock/skills | `~/.agents/skills/writing-shape/` | — |
 
 ---
 
@@ -191,6 +198,7 @@ for live disk differences and missing managed skills; generation requires a Git 
 - **anthropics/knowledge-work-plugins** (10): architecture, debug, deploy-checklist, design-handoff, design-system, documentation, research-synthesis, system-design, tech-debt, user-research
 - **t4sh/skills4sh** (8): agent-memory, code-to-figma, discord-harvest, eleventy-nunjucks, figma-to-code, init-rulebook, localhost-screenshots, skill-architect
 - **emilkowalski/skills** (7): animation-vocabulary, apple-design, emil-design-eng, find-animation-opportunities, improve-animations, pick-ui-library, review-animations
+- **obsidianmd/obsidian-skills** (7): defuddle, json-canvas, knap, obsidian-bases, obsidian-cli, obsidian-headless, obsidian-markdown
 - **DietrichGebert/ponytail** (4): ponytail, ponytail-audit, ponytail-help, ponytail-review
 - **Leonxlnx/imagegen-skills** (3): brandkit, imagegen-frontend-mobile, imagegen-frontend-web
 - **anthropics/skills** (3): canvas-design, frontend-design, theme-factory

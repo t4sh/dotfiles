@@ -5,6 +5,7 @@ cask:aside	browsers
 cask:asset-catalog-tinkerer	development
 cask:betterdisplay	essentials
 cask:betterzip	utilities
+cask:bloopemail	productivity
 cask:brilliant	design
 cask:canva	design
 cask:chatgpt	ai
@@ -31,6 +32,7 @@ cask:google-chrome	essentials
 cask:google-gemini	ai
 cask:hammerspoon	essentials
 cask:handbrake-app	media
+cask:helium-browser	browsers
 cask:hermes-desktop	ai
 cask:iina	media
 cask:imageoptim	media

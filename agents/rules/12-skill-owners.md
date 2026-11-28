@@ -1,10 +1,9 @@
 # 12 — Skill owners
 
-Always on. Discovery defaults only. Before selecting a listed skill, load [skill routing](11-skill-routing.md) and its smallest matching reference, if any. Detailed routes and explicit compatible requests take precedence. For name collisions, prefer a compatible shared-tree skill; host requirements still apply.
-
-Here, **named** means the user explicitly invokes the skill.
+Always on. For listed skills, read [routing](11-skill-routing.md) and the smallest matching reference. Detailed routes and explicit compatible requests take precedence. Prefer compatible shared-tree duplicates within host requirements. **Named** means user-requested by name.
 
 - Browser: `04-host-tooling.md` selects the browser and automation method.
+- Use obsidian-* and `json-canvas` only for requested Obsidian work. `defuddle` and `knap` are named only, including within Obsidian tasks.
 - Diagnosis: `diagnosing-bugs`; `debug` named.
 - Substantial diff review: `code-review`, plus `better-interface` for UI.
 - Codebase audit or plans: `improve`.
