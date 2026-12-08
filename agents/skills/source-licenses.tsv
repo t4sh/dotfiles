@@ -28,8 +28,8 @@ jakubkrehel/skills	MIT	agents/skill-licenses/jakubkrehel/skills/LICENSE; verifie
 josiahsiegel/claude-plugin-marketplace	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 julianoczkowski/designer-skills	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 lucasmarkes/hairline	MIT	https://github.com/lucasmarkes/hairline/blob/20ebcd4/LICENSE; inspected 2026-10-03
-mattpocock/skills	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
-mblode/agent-skills	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
+mattpocock/skills	MIT	agents/skill-licenses/mattpocock/skills/LICENSE; upstream LICENSE at bbadaa631c37af594e5a05c9cefacd9956136b18
+mblode/agent-skills	MIT	agents/skill-licenses/mblode/agent-skills/LICENSE; upstream LICENSE.md at 56bf97e8f6078bfada4c91c23fcf7c14b6e84a07
 mindmorass/reflex	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 nextlevelbuilder/ui-ux-pro-max-skill	MIT	agents/skill-licenses/nextlevelbuilder/ui-ux-pro-max-skill/LICENSE; verified at upstream ed766d3bf62f32c8d27762ad49abdc3a4744c84f
 nodnarbnitram/claude-code-extensions	reviewed	pre-existing tracked source before 2026-07-03 audit hardening

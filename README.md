@@ -128,7 +128,9 @@ cd ~/.dotfiles
 make all
 ```
 
-`make all` runs serially (including under `make -j all`): `link` → `rules-audit` → `skills-audit` → `brew-without-mas` → `shims` → `skills-engine` → `skills-browser` → `browse-install` → `services` → `restore-apps` → `dock` → `hooks` → `macos` (interactive + Touch ID sudo, last). App Store apps stay explicit via `make brew-mas`.
+`make all` runs serially (including under `make -j all`): `link` → `rules-audit` → `skills-audit` → `brew-without-mas` → `shims` → `portless-service` → `skills-engine` → `skills-browser` → `browse-install` → `services` → `restore-apps` → `dock` → `hooks` → `macos` (interactive + Touch ID sudo, last). App Store apps stay explicit via `make brew-mas`.
+
+Portless provides HTTPS previews on `.test` through the macOS startup service. Initial setup may prompt for an administrator password. Use `make portless-service-check` to verify the running service.
 
 `make brew` runs `brew-base` → `node` → `brew-npm`, then optional/interactive MAS. Fresh re-apply prefers `brew-without-mas`.
 
@@ -174,10 +176,13 @@ Add a new symlink: one row in [`symlinks.tsv`](symlinks.tsv). No Stow/dotbot con
 | `make shims` | Create or repair the pinned `node-stable` / `npx-stable` shims |
 | `make restore-apps` | Restore tracked app prefs (running-app gate quits/reopens managed apps) |
 | `make services` / `make services-check` | Install Automator workflows / compare installed copies with the repo |
+| `make portless-service` / `make portless-service-check` | Install or check the HTTPS startup proxy for local previews |
+| `make memwatch` / `make memwatch-check` | Install or check the opt-in memory pressure logger. Use `dot memwatch` to view recent snapshots. |
 | `make macos` | Apply macOS defaults + Touch ID sudo (`sudo_local`) |
 | `make macos-check` | Verify managed appearance, Control Center, battery, Dock, and input policy |
 | `make touch-id-sudo` | Idempotently enable Touch ID for sudo |
-| `make verify-bootstrap` | Strict post-vault gate for rules, skills, app snapshots, links, services, hooks, macOS policy, and default apps |
+| `make doctor-agents` / `dot doctor agents` | Check installed agent instruction bridges and RTK and Claude startup hooks on Mac |
+| `make verify-bootstrap` | Strict post-vault gate for rules, skills, app snapshots, links, services, Portless, hooks, macOS policy, and default apps |
 | `make dock` | Restore Dock layout |
 | `make terminal` | Import Terminal profiles (quits Terminal — run outside Terminal.app) |
 | `make ssh-setup` | Validate/register a restored GitHub SSH key via `gh` |

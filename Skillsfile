@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Skillsfile — declarative global skill manifest (Brewfile pattern).
 #
-# GENERATED 2026-11-28T23:13:39+05:30 from agents/.skill-lock.json by
+# GENERATED 2026-12-08T19:09:01+05:30 from agents/.skill-lock.json by
 # scripts/gen-skillsfile.py — DO NOT EDIT BY HAND. To change skills:
 #   ~/.local/bin/npx-stable skills add ... --agent codex   then   make skills-manifest
 #   (regenerates Skillsfile + agents/skills/README.md)
 #
 # Explicit upstream refresh: make skills-update   (or: bash Skillsfile)
-# 154 skills — 42 refreshable github sources + 1 local + 2 held.
+# 154 skills — 40 refreshable github sources + 1 local + 4 held.
 # Exceptional refresh holds, if any, live in config/skills-refresh-holds.json.
 #
 # Prereqs (fresh Mac): node + git + GitHub auth (SSH/gh) must be set
@@ -54,6 +54,8 @@ update_skill_source() {
 }
 
 printf '%s\n' 'HOLD: Leonxlnx/taste-skill / design-taste-frontend: Retain the last safe upstream snapshot: Taste 2.5 perf.mjs deletes every sibling run-N browser profile before launch, including active runs. Reproduced with a disposable profile fixture on 2026-11-05. Refresh only after upstream limits cleanup to the current run and the profile-isolation regression passes.'
+printf '%s\n' 'HOLD: shadcn-ui/ui / shadcn: Refresh manually so the upstream snapshot, lock entry and required resource checksums change together.'
+printf '%s\n' 'HOLD: nextlevelbuilder/ui-ux-pro-max-skill / ui-ux-pro-max: Keep the last verified snapshot until upstream CJK alias matching stops treating power-provider outage queries as e-commerce. Recheck the unrelated compound and common CJK aliases before releasing the hold: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/pull/630'
 printf '%s\n' 'HOLD: vercel-labs/agent-skills / vercel-composition-patterns: Retain the complete pinned source snapshot: the skills installer intentionally excludes build metadata.json on refresh; update this skill manually with its supplemental resource record. Track complete-source installation support: https://github.com/vercel-labs/skills/issues/1241#issuecomment-6297286979'
 
 echo "Checking skills from source: ComposioHQ/awesome-claude-skills"
@@ -140,9 +142,6 @@ update_skill_source "$NPX" skills add mickadesign/fluid-functionalism --skill fl
 echo "Checking skills from source: mindmorass/reflex"
 update_skill_source "$NPX" skills add mindmorass/reflex --skill pdf-harvester -g -y --agent codex
 
-echo "Checking skills from source: nextlevelbuilder/ui-ux-pro-max-skill"
-update_skill_source "$NPX" skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max -g -y --agent codex
-
 echo "Checking skills from source: nodnarbnitram/claude-code-extensions"
 update_skill_source "$NPX" skills add nodnarbnitram/claude-code-extensions --skill tauri-v2 -g -y --agent codex
 
@@ -154,9 +153,6 @@ update_skill_source "$NPX" skills add openai/skills --skill playwright skill-cre
 
 echo "Checking skills from source: pbakaus/impeccable"
 update_skill_source "$NPX" skills add pbakaus/impeccable --skill impeccable -g -y --agent codex
-
-echo "Checking skills from source: shadcn-ui/ui"
-update_skill_source "$NPX" skills add shadcn-ui/ui --skill shadcn -g -y --agent codex
 
 echo "Checking skills from source: shadcn/improve"
 update_skill_source "$NPX" skills add shadcn/improve --skill improve -g -y --agent codex

@@ -1,3 +1,4 @@
+tap "asitkhanda/nativity-tap"
 tap "deskflow/tap"
 # Static analysis and lint tool, for (ba)sh scripts
 brew "shellcheck"
@@ -272,6 +273,8 @@ cask "microsoft-teams"
 cask "microsoft-word"
 # Mounts servers and cloud storages as a disk on the desktop
 cask "mountain-duck"
+# Voice typing in English and Indian languages
+cask "asitkhanda/nativity-tap/nativity", trusted: true
 # App to write, plan, collaborate, and get organised
 cask "notion"
 # Calendar for professionals and teams
@@ -296,6 +299,8 @@ cask "raindropio"
 cask "raycast"
 # Move and resize windows using keyboard shortcuts or snap areas
 cask "rectangle"
+# Browse and inspect Apple's system icons
+cask "sf-symbols"
 # Screenshot measurement and annotation tool
 cask "shottr"
 # Package manager and inference UI for Stable Diffusion

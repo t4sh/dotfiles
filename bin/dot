@@ -48,6 +48,7 @@ dot — dotfiles script dispatcher
 Usage:
   dot <name>              run scripts/<name>.sh or executable scripts/<name>
   dot <group> <name>      run <group>/<name>.sh or executable <group>/<name>
+  dot doctor agents       check agent instruction bridges and client hooks
   dot                     list available scripts
   dot -h | help           show this help
 

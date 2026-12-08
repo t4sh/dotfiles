@@ -352,147 +352,154 @@
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/SKILL.md",
       "path": "agents/skills/shadcn/SKILL.md",
-      "sha256": "93951e5e83f616a3e046491c00d770bd54c0a64164706cd1191822a233d27592"
+      "sha256": "d14f1e8deb946bce9f139aaca6554b63eb245faa71f86b2072c189ba35ab3944"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/agents/openai.yml",
       "path": "agents/skills/shadcn/agents/openai.yml",
       "sha256": "35db91b1eef58b2abe01da9b88577de5a44e233b740cd93d692ddeeadd2afe4d"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/assets/shadcn-small.png",
       "path": "agents/skills/shadcn/assets/shadcn-small.png",
       "sha256": "0ecc62d682727f68fc4937eed19960c706714fa084d44f63028d611ae02bf3d7"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/assets/shadcn.png",
       "path": "agents/skills/shadcn/assets/shadcn.png",
       "sha256": "7d60ad6fec4d89a0d44ba5a3c9283d2fea0047af5467f9227040e20d927d39b7"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/assets/showcase/color-pair.tsx",
       "path": "agents/skills/shadcn/assets/showcase/color-pair.tsx",
       "sha256": "6028f0b677912216822fdaf76ae6b8863c429916ed4a9626b73f4de4506f8ee4"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/assets/showcase/preview-states.css",
       "path": "agents/skills/shadcn/assets/showcase/preview-states.css",
       "sha256": "8d9e3cec24dd01b11c5ba12196d0376a131797d9ad247ea624e66eb8bbf61b0e"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/assets/showcase/state-matrix.tsx",
       "path": "agents/skills/shadcn/assets/showcase/state-matrix.tsx",
       "sha256": "07794119fe05ff735358b3f8ca30a8297617ab64dfb3901dce4d89fe5f443458"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/cli.md",
       "path": "agents/skills/shadcn/cli.md",
-      "sha256": "a381e35bf36fe7bb851952c13707e01e82434fd7a4a4e53f6df26c6370838904"
+      "sha256": "f774a3521897a62536a9865da7b48e8e5d9bbb0a2c7699c410bce727411cabec"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/customization.md",
       "path": "agents/skills/shadcn/customization.md",
       "sha256": "a19e81c78843df255e85755e52659268d793845add845b34ad8091f62bff3af9"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/design-system-page.md",
       "path": "agents/skills/shadcn/design-system-page.md",
       "sha256": "c541d661af159548744be3e27f79e7da710ab83f9afd448a4346f7ff1531d328"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/design-system.md",
       "path": "agents/skills/shadcn/design-system.md",
-      "sha256": "9ed11e93e7e80e34c8795d5ba82e5420ca905e8e9949fef79cbe9239184fd06b"
+      "sha256": "58c1f3f9e38b9e42e5a10e99902c807f49199e7593e555c81ae23979dc389b54"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/evals/evals.json",
       "path": "agents/skills/shadcn/evals/evals.json",
-      "sha256": "e82c747326a5c21e37a1c962274d36b1bfebb3e6602ee368b98e2dba5db18369"
+      "sha256": "28800b5805110c478b354796b664b6962ce1c5c4c53e4a850f7472850222f603"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/mcp.md",
       "path": "agents/skills/shadcn/mcp.md",
       "sha256": "8d696b4e45b7d0e337367248513bd9acebe8f3bcfd7b748c775e5a337c8f38c8"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/registry.md",
       "path": "agents/skills/shadcn/registry.md",
       "sha256": "4f239be36bd2b58e17047db1ca80ab7da00e15a8b73242e5e4d50d113c4caa05"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/rules/base-vs-radix.md",
       "path": "agents/skills/shadcn/rules/base-vs-radix.md",
-      "sha256": "2b2deb47d004285220c1fc6b38bb2edc2d0ccbcdafd031b0b189d5d8ed0d1ba8"
+      "sha256": "df2753285e78ae87a7495c9b0904f0af6a349c768daa87a86d77bb9312665129"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/rules/chat.md",
       "path": "agents/skills/shadcn/rules/chat.md",
       "sha256": "4b4610d487ddc9751f3cfe0c554a06560ac723fcc2460abad77a1d3c7c9a4b95"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/rules/composition.md",
       "path": "agents/skills/shadcn/rules/composition.md",
-      "sha256": "f282df828d83a91132a846ddb62eea149a7c7c94822e9ca88cfddf85af01aa41"
+      "sha256": "6996d0c1953382579aa0427ceb6b1812e45401f601fe9203c0074e9360607507"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/rules/forms.md",
       "path": "agents/skills/shadcn/rules/forms.md",
       "sha256": "29593e14381e34626f8e0e9c15c59f3394b92a0623af6a6ec94585400123853c"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/rules/icons.md",
       "path": "agents/skills/shadcn/rules/icons.md",
       "sha256": "d4a58266648872d9ee07d0c2368843a1cb88b8253b7f528dd7bda9d68b6c2535"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/rules/styling.md",
       "path": "agents/skills/shadcn/rules/styling.md",
       "sha256": "f88fbd72dff862805b786dc7d7e4c74c83030fc278c5b97c993e4e665001798c"
     },
     {
       "source": "shadcn-ui/ui",
-      "commit": "ba1503c64472b82256d9de95e2e62c5901a38e8b",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
+      "sourcePath": "skills/shadcn/rules/ui-sdk.md",
+      "path": "agents/skills/shadcn/rules/ui-sdk.md",
+      "sha256": "e2e681ae690e7b69f98072cfeec92785c4b237ff94bfef7d636e94b0c7bcd32e"
+    },
+    {
+      "source": "shadcn-ui/ui",
+      "commit": "785028269797bb650d76465df23536869651bf3b",
       "sourcePath": "skills/shadcn/scripts/showcase-coverage.mjs",
       "path": "agents/skills/shadcn/scripts/showcase-coverage.mjs",
       "sha256": "fb593e0806414d23b51354a46881f0b2873afc226bda0926a22f83cbd60af2fa"

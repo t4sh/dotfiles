@@ -124,6 +124,7 @@ all: ## Re-apply the full existing-Mac setup, including node shims, in a fixed o
 	@$(MAKE) --no-print-directory skills-audit
 	@$(MAKE) --no-print-directory brew-without-mas
 	@$(MAKE) --no-print-directory shims
+	@$(MAKE) --no-print-directory portless-service
 	@$(MAKE) --no-print-directory skills-engine
 	@$(MAKE) --no-print-directory skills-browser
 	@$(MAKE) --no-print-directory browse-install
@@ -399,6 +400,20 @@ services: ## Install Automator Quick Actions into ~/Library/Services
 services-check: ## Compare installed Automator workflows with the repo copies
 	@bash scripts/check-services.sh
 
+.PHONY: portless-service portless-service-check
+portless-service: ## Install the macOS startup proxy for HTTPS .test previews
+	@bash scripts/portless-service.sh install
+
+portless-service-check: ## Check the Portless startup proxy on HTTPS port 443
+	@bash scripts/portless-service.sh check
+
+.PHONY: memwatch memwatch-check
+memwatch: ## Log the top memory users whenever memory pressure rises (login agent)
+	@bash scripts/memwatch.sh install
+
+memwatch-check: ## Check the memwatch memory logger is running
+	@bash scripts/memwatch.sh check
+
 default-apps: ## Apply repo default-app policy from config/duti
 	@bash scripts/apply-duti.sh
 
@@ -411,6 +426,10 @@ capture-default-apps: ## Refresh config/duti from current handlers on this Mac
 doctor: ## Run read-only bootstrap preflight checks
 	@bash scripts/doctor.sh
 
+.PHONY: doctor-agents
+doctor-agents: ## Check agent instruction bridges and client hook setup
+	@bash scripts/doctor.sh agents
+
 verify-bootstrap: ## Fail unless the post-vault Mac bootstrap is complete
 	@$(MAKE) --no-print-directory rules-audit
 	@$(MAKE) --no-print-directory skills
@@ -421,6 +440,7 @@ verify-bootstrap: ## Fail unless the post-vault Mac bootstrap is complete
 	@$(MAKE) --no-print-directory claude-rulebook-check
 	@bash scripts/link.sh --check
 	@$(MAKE) --no-print-directory services-check
+	@$(MAKE) --no-print-directory portless-service-check
 	@$(MAKE) --no-print-directory hooks-check
 	@$(MAKE) --no-print-directory macos-check
 	@$(MAKE) --no-print-directory default-apps-check

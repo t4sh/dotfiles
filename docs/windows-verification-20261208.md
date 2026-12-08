@@ -16,7 +16,7 @@ LICENSE and exact launcher; it is not reported as a WinGet installation.
 The reference installation's 223-check gate is separate from the public
 repository's own fixture suite and release verification.
 
-## Recheck after the network interruption
+## Historical recheck after the network interruption
 
 On December 8, 2026, the host-native WinGet catalog still showed 15 entries:
 10 known-version unpinned updates, the three pinned updates below, and two
@@ -30,19 +30,34 @@ A plain rerun without that fixture override stopped at the known Application
 Control block on the installed age 1.4.0 key generator. This does not certify
 production key generation or recovery.
 
-The strict doctor recheck is **not clean**: it exited 1 only for the managed
-PowerToys Awake and Tower preference surfaces. `dot restore-apps -Check` reports
-the same two drift entries and published no changes. Both applications were
-running, so the managed restore correctly deferred them; close them before
-running `dot restore-apps -Apply`, then rerun `dot restore-apps -Check` and
-`dot doctor -Strict`. Ordinary managed editor preferences, package inventory,
-links, skills/rules, hooks, GLab, extensions and VLC checks passed during this
-doctor run. The prior passing strict-doctor result remains historical evidence,
-not the current live state.
+Before the restores below, `dot doctor -Strict` exited 1 for managed PowerToys
+Awake and Tower preferences. `dot restore-apps -Check` found the same two differences.
+Both applications were running, so the restore deferred both. Editor
+preferences, package inventory, links, skills and rules, hooks, GLab, extensions,
+and VLC associations passed.
 
-The public projection is on public `main`; its hosted Windows, macOS and Gitleaks
-workflows all completed successfully. The report's native and hosted fixture
-results do not imply that the two live preference drifts have been restored.
+The public projection is on public `main`. Its hosted Windows, macOS, and
+Gitleaks workflows all passed. The public report records this checkpoint.
+
+## Tower and PowerToys Awake restore — December 8, 2026
+
+Tower's saved preferences were restored with standard MSI PowerShell 7 after
+Tower closed. A targeted check matched both managed Tower surfaces. After
+PowerToys and Awake were stopped at the user's request, the same restore
+workflow updated `powertoys/Awake/settings.json` and found 46 surfaces already
+matching. A recovery copy of the previous settings was saved outside Git.
+
+Both checks were rerun in native PowerShell after the restores.
+
+| Check | Exit code | Result |
+| --- | --- | --- |
+| `dot restore-apps -Check` | `0` | All 47 extended preference surfaces matched, including Tower and PowerToys Awake. Managed editor preferences and extensions, Sublime resources, and all 37 VLC associations also matched. |
+| `dot doctor -Strict` | `0` | All strict checks passed, including extended app preferences. |
+
+A separate Tower check confirmed that `main.settings` and
+`commit_templates.settings` both match. The Awake snapshot and live settings file
+were present during verification. Its managed values matched in the aggregate
+preference check.
 
 ## Repairs and evidence
 

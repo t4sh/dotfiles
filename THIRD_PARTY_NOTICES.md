@@ -11,6 +11,8 @@ License texts for the following upstream repositories are included with their sk
 - [emilkowalski/skills](agents/skill-licenses/emilkowalski/skills/LICENSE)
 - [GoogleChrome/modern-web-guidance](agents/skill-licenses/GoogleChrome/modern-web-guidance/LICENSE)
 - [jakubkrehel/skills](agents/skill-licenses/jakubkrehel/skills/LICENSE)
+- [mattpocock/skills](agents/skill-licenses/mattpocock/skills/LICENSE)
+- [mblode/agent-skills](agents/skill-licenses/mblode/agent-skills/LICENSE)
 - [mickadesign/fluid-functionalism](agents/skill-licenses/mickadesign/fluid-functionalism/LICENSE)
 - [nextlevelbuilder/ui-ux-pro-max-skill](agents/skill-licenses/nextlevelbuilder/ui-ux-pro-max-skill/LICENSE)
 - [NVIDIA/SkillSpector](agents/skill-licenses/NVIDIA/SkillSpector/LICENSE) · [Upstream dependency notices](https://github.com/NVIDIA/SkillSpector/blob/48e0f942ea1f5fdb7aa096a6f65a0adeda2ecc4e/THIRD_PARTY_NOTICES.md)

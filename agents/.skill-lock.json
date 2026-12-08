@@ -188,14 +188,14 @@
       "updatedAt": "2026-09-11T12:15:37.048Z"
     },
     "ui-ux-pro-max": {
+      "commit": "9ef93c0d87e466c23a5352ca0bc59f10c5fcca9f",
+      "installedAt": "2026-04-13T02:36:50.857Z",
+      "skillFolderHash": "848bf36201769b7a33292ecc7008604f0bcad4e2",
+      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",
       "sourceUrl": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
-      "commit": "01706130e32f2af1d12923cce8d64a85fd76a3cd",
-      "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
-      "skillFolderHash": "62114fdb96fe3d9448ee44c8e5acdbcb4de2d71d",
-      "installedAt": "2026-04-13T02:36:50.857Z",
-      "updatedAt": "2026-11-26T13:58:37.179Z"
+      "updatedAt": "2026-12-03T05:05:16.252Z"
     },
     "agent-memory": {
       "source": "t4sh/skills4sh",
@@ -424,13 +424,14 @@
       "updatedAt": "2026-09-11T12:15:45.321Z"
     },
     "ui-animation": {
+      "commit": "6e591042c56b80dab013822d4d17f4cb0d143dcc",
+      "installedAt": "2026-05-29T10:31:36.298Z",
+      "skillFolderHash": "078c037855d7d1f8935f1b664408b47c8ec5e6d4",
+      "skillPath": "skills/ui-animation/SKILL.md",
       "source": "mblode/agent-skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/mblode/agent-skills.git",
-      "skillPath": "skills/ui-animation/SKILL.md",
-      "skillFolderHash": "aff56af1e00f7ec8e6eb57123ffc5dd945904ccf",
-      "installedAt": "2026-05-29T10:31:36.298Z",
-      "updatedAt": "2026-11-10T07:54:15.152Z"
+      "updatedAt": "2026-12-08T08:40:00.740Z"
     },
     "brandkit": {
       "source": "Leonxlnx/imagegen-skills",
@@ -744,14 +745,15 @@
       "updatedAt": "2026-09-11T12:15:27.797Z"
     },
     "to-tickets": {
+      "commit": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
+      "installedAt": "2026-07-09T15:22:45.619Z",
+      "pluginName": "mattpocock-skills",
+      "skillFolderHash": "bf9012dd0781987ec693a52e3820f0dffc954824",
+      "skillPath": "skills/engineering/to-tickets/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/to-tickets/SKILL.md",
-      "skillFolderHash": "2dee20ad722a31c04ededf9f2d83842473573045",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-07-09T15:22:45.619Z",
-      "updatedAt": "2026-10-06T19:46:05.022Z"
+      "updatedAt": "2026-12-08T08:39:53.885Z"
     },
     "wayfinder": {
       "source": "mattpocock/skills",
@@ -1121,13 +1123,14 @@
       "updatedAt": "2026-10-20T05:03:47.368Z"
     },
     "shadcn": {
+      "commit": "785028269797bb650d76465df23536869651bf3b",
+      "installedAt": "2026-10-20T05:03:47.368Z",
+      "skillFolderHash": "b46b6122225d82623f4f5d7865d955a07a6d514c",
+      "skillPath": "skills/shadcn/SKILL.md",
       "source": "shadcn-ui/ui",
       "sourceType": "github",
       "sourceUrl": "https://github.com/shadcn-ui/ui.git",
-      "skillPath": "skills/shadcn/SKILL.md",
-      "skillFolderHash": "900e3dff4bc1b341db90a147bee6dbed4c2add3c",
-      "installedAt": "2026-10-20T05:03:47.368Z",
-      "updatedAt": "2026-10-20T05:03:47.368Z"
+      "updatedAt": "2026-12-03T13:05:30.813Z"
     },
     "imagegen-frontend-web": {
       "source": "Leonxlnx/imagegen-skills",

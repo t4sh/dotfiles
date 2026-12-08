@@ -11,14 +11,18 @@ DOTFILES="${DOTFILES:-$(cd -- "$SCRIPT_DIR/.." && pwd -P)}"
 WARNINGS=0
 FAILURES=0
 STRICT=0
+AGENTS_ONLY=0
+DEFERRED=0
 CHECK_TIMEOUT="${DOTFILES_DOCTOR_TIMEOUT:-30}"
 AUDIT_TIMEOUT="${DOTFILES_DOCTOR_AUDIT_TIMEOUT:-120}"
 
 while (($# > 0)); do
   case "$1" in
     --strict) STRICT=1 ;;
+    agents) AGENTS_ONLY=1 ;;
     -h|--help)
-      echo "usage: doctor.sh [--strict]"
+      echo "usage: doctor.sh [agents] [--strict]"
+      echo "  agents    check client instruction bridges and RTK/rulebook hooks"
       echo "  --strict  return nonzero when any warning remains"
       exit 0
       ;;
@@ -36,6 +40,54 @@ warn() { printf '  ⚠ %s\n' "$1"; WARNINGS=$((WARNINGS + 1)); }
 fail() { printf '  ✗ %s\n' "$1"; FAILURES=$((FAILURES + 1)); }
 
 have() { command -v "$1" >/dev/null 2>&1; }
+
+run_agent_check() {
+  local label="$1" target="$2" fix="$3" output status
+  status=0
+  output="$(make -C "$DOTFILES" --no-print-directory "$target" 2>&1)" || status=$?
+  if (( status == 0 )) && [[ "$target" == claude-rulebook-check && "$output" == *deferred* ]]; then
+    note "$label deferred (Claude Code CLI is not installed)"
+    printf '%s\n' "$output"
+    DEFERRED=$((DEFERRED + 1))
+    return 0
+  fi
+  if (( status == 0 )); then
+    ok "$label"
+    [[ -z "$output" ]] || printf '%s\n' "$output"
+  else
+    if [[ "$target" == agent-clients-check ]]; then
+      if [[ "$output" == *"run make agent-clients-generate"* ]]; then
+        fix="run make agent-clients-generate, review the changes, rerun make agent-clients-check, then run make link if bridge files are still missing"
+      else
+        fix="run make link, then rerun make doctor-agents"
+      fi
+    elif [[ "$target" == claude-rulebook-check ]]; then
+      fix="review the rulebook checkpoint error; run make rules-audit for inventory issues, then make restore-claude-rulebook if hook setup is missing"
+    fi
+    warn "$label failed (exit $status)"
+    [[ -z "$output" ]] || printf '%s\n' "$output"
+    printf '    Fix: %s\n' "$fix"
+    FAILURES=$((FAILURES + 1))
+  fi
+}
+
+if (( AGENTS_ONLY )); then
+  echo "Agent setup checks"
+  run_agent_check "Instruction bridges" agent-clients-check "make link, then rerun make doctor-agents"
+  run_agent_check "Codex RTK hook" codex-rtk-check "make restore-codex-rtk, then rerun make doctor-agents"
+  run_agent_check "Claude RTK hook" claude-rtk-check "make restore-claude-rtk, then rerun make doctor-agents"
+  run_agent_check "Claude rulebook hook" claude-rulebook-check "review the rulebook checkpoint error and rerun make doctor-agents"
+  if (( FAILURES > 0 )); then
+    echo "Agent setup checks found $FAILURES incomplete check(s)."
+    exit 1
+  fi
+  if (( DEFERRED > 0 )); then
+    echo "Agent setup checks passed with $DEFERRED deferred check(s)."
+  else
+    echo "Agent setup checks passed."
+  fi
+  exit 0
+fi
 
 # Classify DockerHelper records in `sfltool dumpbtm` output.
 # Prints one of: enabled | disabled | absent

@@ -37,6 +37,154 @@ class PublicBootstrap(unittest.TestCase):
             self.assertIn('rerun dot doctor', result.stdout)
             self.assertEqual(calls.read_text().splitlines(), ['-p'])
 
+    def test_portless_service_installs_once_and_checks_without_restarting(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            fakebin = Path(td)
+            status = fakebin / "status"
+            healthy = fakebin / "healthy"
+            install_log = fakebin / "install-log"
+            healthy.write_text(
+                "  Installed: yes\n  Manager state: running\n"
+                "  Proxy on 443: responding\n  HTTPS: yes\n  TLDs: .test\n"
+                "  LAN mode: no\n  Unprivileged: no\n"
+            )
+            status.write_text("  Installed: no\n")
+            for command, body in {
+                "uname": "echo Darwin\n",
+                "portless": (
+                    'if [ "$*" = "service status" ]; then cat "$FAKE_PORTLESS_STATUS"; exit; fi\n'
+                    '[ "$*" = "service install --https --port 443 --tld test" ] || exit 3\n'
+                    '[ "$PORTLESS_LAN:$PORTLESS_UNPRIVILEGED:$PORTLESS_SYNC_HOSTS" = 0:0:1 ] || exit 4\n'
+                    '[ -z "${PORTLESS_LAN_IP:-}" ] || exit 5\n'
+                    'echo install >> "$FAKE_PORTLESS_INSTALL_LOG"\n'
+                    'cp "$FAKE_PORTLESS_HEALTHY" "$FAKE_PORTLESS_STATUS"\n'
+                ),
+                "plutil": 'test -n "${FAKE_PORTLESS_SYNC:-}" && echo "$FAKE_PORTLESS_SYNC"\n',
+            }.items():
+                path = fakebin / command
+                path.write_text("#!/bin/sh\n" + body)
+                path.chmod(0o755)
+
+            env = {
+                **os.environ,
+                "PATH": f"{fakebin}:{os.environ['PATH']}",
+                "FAKE_PORTLESS_STATUS": str(status),
+                "FAKE_PORTLESS_HEALTHY": str(healthy),
+                "FAKE_PORTLESS_INSTALL_LOG": str(install_log),
+                "PORTLESS_LAN_IP": "192.0.2.1",
+                "PORTLESS_UNPRIVILEGED": "1",
+                "PORTLESS_SYNC_HOSTS": "0",
+            }
+            script = str(ROOT / "scripts/portless-service.sh")
+            result = subprocess.run(["bash", script, "check"], capture_output=True, text=True, env=env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("make portless-service", result.stderr)
+            self.assertFalse(install_log.exists())
+
+            for action in ("install", "install", "check"):
+                result = subprocess.run(["bash", script, action], capture_output=True, text=True, env=env)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(install_log.read_text().splitlines(), ["install"])
+
+            result = subprocess.run(["bash", script, "install"], capture_output=True, text=True, env={**env, "FAKE_PORTLESS_SYNC": "0"})
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Review the existing service", result.stderr)
+            status.write_text(healthy.read_text().replace(".test", ".localhost"))
+            result = subprocess.run(["bash", script, "install"], capture_output=True, text=True, env=env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("TLDs: .localhost", result.stderr)
+            self.assertEqual(install_log.read_text().splitlines(), ["install"])
+
+    def test_memwatch_installs_agent_once_and_redacts_snapshots(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            home, fakebin, launchd = root / "home", root / "bin", root / "launchd"
+            for directory in (home, fakebin, launchd):
+                directory.mkdir()
+            for command, body in {
+                "uname": "echo Darwin\n",
+                "launchctl": (
+                    'case "$1" in\n'
+                    '  print) [ -f "$FAKE_LAUNCHD/loaded" ] || exit 113\n'
+                    "         printf '\\tactive count = 1\\n\\tstate = running\\n\\tpid = 4242\\n' ;;\n"
+                    '  bootstrap) echo "bootstrap $3" >> "$FAKE_LAUNCHD/calls"; : > "$FAKE_LAUNCHD/loaded" ;;\n'
+                    '  bootout) echo bootout >> "$FAKE_LAUNCHD/calls"; rm -f "$FAKE_LAUNCHD/loaded" ;;\n'
+                    "  *) exit 64 ;;\n"
+                    "esac\n"
+                ),
+                "sysctl": (
+                    'case "$2" in\n'
+                    "  kern.memorystatus_vm_pressure_level) echo 2 ;;\n"
+                    "  vm.swapusage) echo 'total = 4.00G  used = 3072.00M  free = 1024.00M  (encrypted)' ;;\n"
+                    "esac\n"
+                ),
+                "top": (
+                    "cat <<'EOF'\n"
+                    "Processes: 3 total\n"
+                    "PhysMem: 35G used (3G wired, 9G compressor), 1G unused.\n"
+                    "VM: 1T vsize, 0(0) swapins, 0(0) swapouts.\n\n"
+                    "PID    PPID  MEM   CMPRS COMMAND\n"
+                    "123    1     2048M 10M   node\n"
+                    "124    1     1G+   0B    node\n"
+                    "125    1     300M  0B    Claude Helper (R\n"
+                    "EOF\n"
+                ),
+                "ps": 'echo "$4 node server.js --token abc123 API_KEY=xyz789"\n',
+                "df": "echo 'Filesystem 1G-blocks Used Available'; echo '/dev/disk3s5 460 405 31'\n",
+            }.items():
+                path = fakebin / command
+                path.write_text("#!/bin/sh\n" + body)
+                path.chmod(0o755)
+
+            env = {
+                **os.environ,
+                "HOME": str(home),
+                "PATH": f"{fakebin}:{os.environ['PATH']}",
+                "FAKE_LAUNCHD": str(launchd),
+            }
+            script = ROOT / "scripts/memwatch.sh"
+            calls = launchd / "calls"
+            plist = home / "Library/LaunchAgents/local.dotfiles.memwatch.plist"
+
+            # launchd starts the agent with macOS /bin/bash (3.2), so test with it too.
+            result = subprocess.run(["/bin/bash", str(script), "check"], capture_output=True, text=True, env=env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("Run make memwatch", result.stderr)
+            self.assertFalse(calls.exists())
+
+            for action in ("install", "install", "check"):
+                result = subprocess.run(["/bin/bash", str(script), action], capture_output=True, text=True, env=env)
+                self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(calls.read_text().splitlines(), [f"bootstrap {plist}"])
+            agent = plistlib.loads(plist.read_bytes())
+            self.assertEqual(agent["Label"], "local.dotfiles.memwatch")
+            self.assertEqual(agent["ProgramArguments"], ["/bin/bash", str(script.resolve()), "run"])
+            self.assertTrue(agent["RunAtLoad"] and agent["KeepAlive"])
+
+            # A stale agent definition (for example, a moved checkout) is replaced.
+            plist.write_text(plist.read_text().replace(str(script.resolve()), "/old/memwatch.sh"))
+            result = subprocess.run(["/bin/bash", str(script), "check"], capture_output=True, text=True, env=env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("out of date", result.stderr)
+            result = subprocess.run(["/bin/bash", str(script), "install"], capture_output=True, text=True, env=env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(calls.read_text().splitlines()[1:], ["bootout", f"bootstrap {plist}"])
+
+            result = subprocess.run(["/bin/bash", str(script), "snapshot"], capture_output=True, text=True, env=env)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("pressure: warn  swap: 3072 of 4096 MB  disk free: 31 GB", result.stdout)
+            self.assertRegex(result.stdout, r"3072 MB  x2 +node")
+            self.assertIn("--token [redacted] API_KEY=[redacted]", result.stdout)
+            log = home / "Library/Logs/memwatch.log"
+            for text in (result.stdout, log.read_text()):
+                self.assertNotIn("abc123", text)
+                self.assertNotIn("xyz789", text)
+            self.assertEqual(log.stat().st_mode & 0o777, 0o600)
+
+            result = subprocess.run(["/bin/bash", str(script), "status"], capture_output=True, text=True, env=env)
+            self.assertIn("running (pid 4242)", result.stdout)
+            self.assertIn("reason: manual", result.stdout)
+
     def test_dock_fallback_matches_its_public_snapshot(self):
         def tiles(path):
             snapshot = plistlib.loads(path.read_bytes())

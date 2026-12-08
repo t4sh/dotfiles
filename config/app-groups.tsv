@@ -48,6 +48,7 @@ cask:microsoft-powerpoint	productivity
 cask:microsoft-teams	productivity
 cask:microsoft-word	productivity
 cask:mountain-duck	utilities
+cask:asitkhanda/nativity-tap/nativity	productivity
 cask:notion	productivity
 cask:notion-calendar	productivity
 cask:obsidian	productivity
@@ -60,6 +61,7 @@ cask:perplexity	ai
 cask:raindropio	productivity
 cask:raycast	essentials
 cask:rectangle	essentials
+cask:sf-symbols	design
 cask:shottr	essentials
 cask:stability-matrix	ai
 cask:sublime-text	development

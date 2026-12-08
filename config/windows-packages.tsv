@@ -1,4 +1,5 @@
 Key	Mode	Source	Id	Note
+tap:asitkhanda/nativity-tap	macos-only			Homebrew tap for the Nativity macOS app.
 tap:deskflow/tap	macos-only			Homebrew tap; Windows installs Deskflow directly through WinGet.
 brew:shellcheck	native	winget	koalaman.shellcheck	Native Windows counterpart; identity verified against installed WinGet inventory.
 brew:shfmt	native	winget	mvdan.shfmt	Shell formatter; package identity verified in the official WinGet manifest; native installation not tested.
@@ -116,6 +117,7 @@ cask:microsoft-powerpoint	excluded			Excluded from automatic Windows setup at us
 cask:microsoft-teams	native	winget	Microsoft.Teams	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:microsoft-word	excluded			Excluded from automatic Windows setup at user request, alongside other Microsoft Office apps.
 cask:mountain-duck	manual			Windows vendor installer at https://mountainduck.io/; trial/license and remote-storage configuration are manual.
+cask:asitkhanda/nativity-tap/nativity	macos-only			Nativity voice typing cask for Apple silicon Macs.
 cask:notion	native	winget	Notion.Notion	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:notion-calendar	native	winget	Notion.NotionCalendar	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:obsidian	native	winget	Obsidian.Obsidian	Native Windows counterpart; identity verified against installed WinGet inventory.
@@ -128,6 +130,7 @@ cask:perplexity	native	msstore	9P9XG917PWCJ	Preserve Store edition; do not insta
 cask:raindropio	native	winget	RustemMussabekov.Raindrop	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:raycast	native	msstore	9PFXXSHC64H3	Store identity verified by installed inventory.
 cask:rectangle	native	winget	Microsoft.PowerToys	Native Windows counterpart; identity verified against installed WinGet inventory.
+cask:sf-symbols	macos-only			Apple's SF Symbols browser is macOS-only.
 cask:shottr	manual			ShareX; retain existing installation and configure capture shortcuts manually.
 cask:stability-matrix	manual			https://github.com/LykosAI/StabilityMatrix/releases
 cask:sublime-text	native	winget	SublimeHQ.SublimeText.4	Native Windows counterpart; identity verified against installed WinGet inventory.

@@ -1,4 +1,6 @@
 {
   "vercel-composition-patterns": "Retain the complete pinned source snapshot: the skills installer intentionally excludes build metadata.json on refresh; update this skill manually with its supplemental resource record. Track complete-source installation support: https://github.com/vercel-labs/skills/issues/1241#issuecomment-6297286979",
-  "design-taste-frontend": "Retain the last safe upstream snapshot: Taste 2.5 perf.mjs deletes every sibling run-N browser profile before launch, including active runs. Reproduced with a disposable profile fixture on 2026-11-05. Refresh only after upstream limits cleanup to the current run and the profile-isolation regression passes."
+  "design-taste-frontend": "Retain the last safe upstream snapshot: Taste 2.5 perf.mjs deletes every sibling run-N browser profile before launch, including active runs. Reproduced with a disposable profile fixture on 2026-11-05. Refresh only after upstream limits cleanup to the current run and the profile-isolation regression passes.",
+  "shadcn": "Refresh manually so the upstream snapshot, lock entry and required resource checksums change together.",
+  "ui-ux-pro-max": "Keep the last verified snapshot until upstream CJK alias matching stops treating power-provider outage queries as e-commerce. Recheck the unrelated compound and common CJK aliases before releasing the hold: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/pull/630"
 }

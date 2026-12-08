@@ -221,9 +221,14 @@ if [[ "$BOOTSTRAP_SMOKE" == "1" ]]; then
     echo "Disposable macOS core bootstrap smoke complete."
     echo "GUI casks, app preference restore, Dock, system defaults, MAS, and vault recovery remain outside hosted-runner coverage."
     COMPLETED_STAGES+=('Disposable services, hooks, rule and skill checks')
+    DEFERRED_STAGES+=('Portless startup service (disposable core smoke)')
     CURRENT_STAGE=''
     exit 0
 fi
+
+CURRENT_STAGE='Portless startup service'; CURRENT_RETRY='make portless-service'
+make -C "$DOTFILES" portless-service
+COMPLETED_STAGES+=('Portless startup service')
 
 CURRENT_STAGE='Impeccable engine'; CURRENT_RETRY='make skills-engine'
 make -C "$DOTFILES" skills-engine

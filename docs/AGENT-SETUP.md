@@ -85,7 +85,8 @@ saved app data. Review a custom app installation separately.
 ## Mac
 
 1. Prerequisites the owner completes: Xcode Command Line Tools (a GUI prompt) and
-   an administrator password for Homebrew, `chsh` and sudo-backed defaults.
+   an administrator password for Homebrew, `chsh`, the Portless startup service,
+   and sudo-backed defaults.
 2. Use `~/.dotfiles` for the fork checkout after resolving any existing occupant
    through the migration checkpoint. Complete [FORKING.md](FORKING.md). Setting
    `DOTFILES` alone does not support another location end to end: shell modules
