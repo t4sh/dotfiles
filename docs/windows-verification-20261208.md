@@ -1,18 +1,48 @@
 # Windows verification — December 8, 2026
 
-The final Windows regression gate passed 223 checks. Managed editor preferences, 47
-extended preference surfaces and all 37 VLC associations match the saved settings.
+The latest native Windows regression gate passed 223 checks using the isolated
+age 1.2.1 test runtime documented below. In the earlier live check, managed editor
+preferences, 47 extended preference surfaces and all 37 VLC associations matched.
 Both editor dependency inventories pass: 105 declarations for VS Code and 78 for
 Grok Build. These are native fixture and on-disk dependency results, not GUI,
 sign-in, license, reboot or fresh-machine acceptance.
 
-Final `dot doctor -Strict` exited **0** after the approved portable GLab adoption.
-The earlier run exited 1 for the missing GLab WinGet identity. GLab now has an
+The earlier final `dot doctor -Strict` exited **0** after the approved portable
+GLab adoption. That run passed editor checks, configured Python, links, hooks,
+skills/rules, saved preferences and VLC associations. The earlier aggregate run
+exited 1 for the missing GLab WinGet identity. GLab now has an
 explicit portable package owner and is checked by binary checksum, CLI version,
-LICENSE and exact launcher; it is not reported as a WinGet installation. Both
-editor checks, configured Python, links, hooks, skills/rules, saved preferences
-and VLC associations passed. The reference installation's 223-check gate is separate
-from the public repository's own fixture suite and release verification.
+LICENSE and exact launcher; it is not reported as a WinGet installation.
+The reference installation's 223-check gate is separate from the public
+repository's own fixture suite and release verification.
+
+## Recheck after the network interruption
+
+On December 8, 2026, the host-native WinGet catalog still showed 15 entries:
+10 known-version unpinned updates, the three pinned updates below, and two
+packages with unknown installed versions. No package updates were applied.
+`winget pin list` still shows the exact Deskflow, Topgrade and QPDF gating pins.
+`dot glab -Check` passed for the portable GLab 1.135.0 owner.
+
+The native `make test-remediations` suite passed all 223 checks when the
+hash-verified official age 1.2.1 test directory was added to that process's PATH.
+A plain rerun without that fixture override stopped at the known Application
+Control block on the installed age 1.4.0 key generator. This does not certify
+production key generation or recovery.
+
+The strict doctor recheck is **not clean**: it exited 1 only for the managed
+PowerToys Awake and Tower preference surfaces. `dot restore-apps -Check` reports
+the same two drift entries and published no changes. Both applications were
+running, so the managed restore correctly deferred them; close them before
+running `dot restore-apps -Apply`, then rerun `dot restore-apps -Check` and
+`dot doctor -Strict`. Ordinary managed editor preferences, package inventory,
+links, skills/rules, hooks, GLab, extensions and VLC checks passed during this
+doctor run. The prior passing strict-doctor result remains historical evidence,
+not the current live state.
+
+The public projection is on public `main`; its hosted Windows, macOS and Gitleaks
+workflows all completed successfully. The report's native and hosted fixture
+results do not imply that the two live preference drifts have been restored.
 
 ## Repairs and evidence
 
