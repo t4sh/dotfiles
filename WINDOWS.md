@@ -2,6 +2,32 @@
 
 For fresh setup or adoption of existing configuration, follow [the agent setup runbook](docs/AGENT-SETUP.md) before [Setup](#setup). Existing setups require backup-status confirmation and an approved migration plan; real directories at managed link destinations must be reconciled before linking. The maintenance notes below apply after setup.
 
+## Verified maintenance state — December 8, 2026
+
+See the [Windows verification report](docs/windows-verification-20261208.md) for
+the 223-check native fixture pass, repaired launcher/PATH/Python workflows,
+current compatibility holds and remaining production limitations. The
+[update alternatives research](docs/windows-update-alternatives-20261208.md)
+compares official portable releases and update ownership. Fixture success with
+isolated age 1.2.1 does not certify the installed age 1.4.0 key generator.
+
+### Portable GLab ownership
+
+The GLab installer is blocked on the reference host, while the official portable
+CLI runs under the unchanged policy. `brew:glab` therefore uses the explicit
+`portable` mapping, not a fabricated WinGet registration. `config/windows-glab.json`
+declares the release version and official archive/binary SHA-256 values.
+`dot packages -Apply -Only GLab.GLab` (or `dot glab -Apply`) installs it into a
+versioned LocalAppData directory and writes the managed `~/.local/bin/glab.cmd`.
+No account configuration is migrated and previous version directories remain.
+
+`dot glab -Check` verifies the binary checksum, CLI version, LICENSE and exact
+launcher. Package checks, setup status, bootstrap and `update-all` use the same
+owner. Updating the declared release requires reviewing its official checksum
+and changing that manifest; WinGet does not maintain this portable copy.
+Unknown existing launchers and altered payloads are preserved with a failure.
+Offline doctor skips WinGet but still checks portable readiness.
+
 ## Maintenance scope and diagnostics
 
 Use `update-all -SkipSkills` for apps only, or `update-all -SkipApps` for skills.

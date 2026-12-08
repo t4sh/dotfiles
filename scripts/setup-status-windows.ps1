@@ -40,6 +40,9 @@ function Test-SetupStatus([string]$Name,[string]$Retry,[scriptblock]$Action) {
     try { & $Action | Out-Null; Write-Output "OK $Name" }
     catch { Write-Warning "$Name : $($_.Exception.Message)"; Write-Output "FAILED $Name; retry: $Retry"; $failed.Add($Name) }
 }
+if (@($rows | Where-Object Mode -EQ 'portable').Count) {
+    Test-SetupStatus 'portable GLab' 'dot glab -Apply' { & (Join-Path $PSScriptRoot 'install-windows-glab.ps1') -Check }
+}
 Test-SetupStatus 'independent PowerShell 7.4+' 'install.ps1 -Apply' { $null = Resolve-DotfilesPwsh }
 Test-SetupStatus 'managed Python 3' 'uv python install' { $null = Resolve-DotfilesPython }
 Test-SetupStatus 'pinned Node runtime' 'volta install node@<version>; dot path' {

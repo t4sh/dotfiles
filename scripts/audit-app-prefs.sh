@@ -2,6 +2,7 @@
 # Scan app/macOS preference snapshots for license keys, tokens, emails, account
 # IDs, and hardcoded home paths. Run after `make backup` (Makefile invokes this).
 set -euo pipefail
+PYTHON="${PYTHON_BIN:-python3}"
 
 command -v rg >/dev/null 2>&1 || { echo 'Preference audit requires ripgrep (rg); install it before auditing.' >&2; exit 127; }
 
@@ -31,19 +32,19 @@ fi
 echo "Auditing app/macOS preference snapshots …"
 
 APPS="$DOTFILES/apps"
-if ! plist_audit="$(python3 "$SCRIPT_DIR/sanitize-app-plists.py" "$DOTFILES" --check 2>&1)"; then
+if ! plist_audit="$("$PYTHON" "$SCRIPT_DIR/sanitize-app-plists.py" "$DOTFILES" --check 2>&1)"; then
   report "$plist_audit"
 fi
 # Parse editor JSONC so whitespace, comments and escaped keys cannot hide bypasses.
 for editor in zed vscode cursor; do
   f="$APPS/$editor/settings.json"
   [[ -f "$f" ]] || continue
-  python3 "$SCRIPT_DIR/public-editor-policy.py" check --editor "$editor" "$f" ||
+  "$PYTHON" "$SCRIPT_DIR/public-editor-policy.py" check --editor "$editor" "$f" ||
     report "unsafe public editor trust or confirmation policy: apps/$editor/settings.json"
 done
 
 if [[ -f "$APPS/cursor/cli-config.json" ]]; then
-  python3 "$SCRIPT_DIR/cursor-cli-settings.py" audit --snapshot "$APPS/cursor/cli-config.json" || report "invalid Cursor CLI attribution snapshot"
+  "$PYTHON" "$SCRIPT_DIR/cursor-cli-settings.py" audit --snapshot "$APPS/cursor/cli-config.json" || report "invalid Cursor CLI attribution snapshot"
 fi
 if [[ -d "$APPS" ]]; then
   [[ ! -e "$APPS/dato/dato.plist" ]] || report "personal Dato time-zone snapshot is excluded"
@@ -86,7 +87,7 @@ scan_file() {
   # JSONC reader so comments/trailing commas remain valid and capture fails closed.
   case "$rel" in
     apps/zed/settings.json|apps/zed/keymap.json)
-      if ! python3 - "$SCRIPT_DIR/check-zed.py" "$f" <<'PY'
+      if ! "$PYTHON" - "$SCRIPT_DIR/check-zed.py" "$f" <<'PY'
 from pathlib import Path
 import runpy
 import sys
@@ -108,14 +109,14 @@ PY
 
   case "$rel" in
     apps/*.plist)
-      if ! python3 "$SCRIPT_DIR/public-plist-bookmarks.py" check "$f"; then
+      if ! "$PYTHON" "$SCRIPT_DIR/public-plist-bookmarks.py" check "$f"; then
         report "non-portable filesystem bookmark or invalid snapshot: $rel"
       fi
       ;;
   esac
 
   if [[ "$rel" == "apps/betterzip/betterzip.plist" ]] &&
-    ! python3 - "$f" <<'PY'
+    ! "$PYTHON" - "$f" <<'PY'
 import plistlib
 import sys
 

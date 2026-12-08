@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param([switch]$Apply, [switch]$Check,
-    [ValidateSet('sublime','vscode','cursor')][string]$Only,
+    [ValidateSet('sublime','vscode','grok-build','cursor')][string]$Only,
     [string]$RoamingRoot=$env:APPDATA,
     [string]$BackupRoot, [string]$ExtensionsDir,
     [string]$SublimeBundledDir=(Join-Path $env:ProgramFiles 'Sublime Text/Packages'))
@@ -9,6 +9,7 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'lib/windows-common.ps1')
 . (Join-Path $PSScriptRoot 'lib/windows-links.ps1')
 Assert-DotfilesWindows
+if ($Only -eq 'grok-build') { $Only = 'cursor' }
 if ($ExtensionsDir -and $Only -notin @('vscode','cursor')) { throw '-ExtensionsDir requires -Only vscode or -Only cursor.' }
 $isolatedRoaming = [IO.Path]::GetFullPath($RoamingRoot).TrimEnd('\','/') -ine [IO.Path]::GetFullPath($env:APPDATA).TrimEnd('\','/')
 if ($ExtensionsDir -and -not $isolatedRoaming) {
@@ -50,7 +51,7 @@ if (-not $Only) {
 }
 foreach ($editor in @('vscode','cursor')) {
     if ($Only -and $Only -ne $editor) { continue }
-    $extensionOptions=@{Editor=$(if($editor -eq 'vscode'){'code'}else{'cursor'});Apply=$Apply;Check=$Check}
+    $extensionOptions=@{Editor=$(if($editor -eq 'vscode'){'code'}else{'grok-build'});Apply=$Apply;Check=$Check}
     if ($ExtensionsDir) {
         $extensionOptions.ExtensionsDir=$ExtensionsDir
         $extensionOptions.UserDataDir=Join-Path $RoamingRoot $(if($editor -eq 'vscode'){'Code'}else{'Cursor'})

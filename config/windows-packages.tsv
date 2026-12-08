@@ -177,3 +177,4 @@ windows:Microsoft.PowerShell	native	winget	Microsoft.PowerShell	Independent MSI 
 windows:ezwinports.make	native	winget	ezwinports.make	Optional common command surface.
 windows:gerardog.gsudo	native	winget	gerardog.gsudo	Per-command Windows elevation for Topgrade; keep the outer maintenance shell unelevated.
 windows:rsync	manual			Required for Linux-only deployment workflows; run it in WSL with Linux-owned credentials instead of declaring a native rsync.
+brew:glab	portable	gitlab-release	GLab.GLab	Official portable GitLab CLI; version and checksums in windows-glab.json. dot glab -Apply / -Check; WinGet installer is policy-blocked.

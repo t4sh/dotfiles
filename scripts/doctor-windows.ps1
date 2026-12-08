@@ -15,7 +15,8 @@ Check-Dotfiles 'Git for Windows Bash' { $null=Resolve-DotfilesBash }
 Check-Dotfiles 'Managed Python' { $null=Resolve-DotfilesPython }
 Check-Dotfiles 'Stable Node shims' { foreach($name in @('node-stable','npx-stable')){ $null=Get-Command $name -ErrorAction Stop } }
 Check-Dotfiles 'Package coverage' { & (Join-Path $PSScriptRoot 'check-windows-packages.ps1') -CoverageOnly }
-if(-not $Offline){Check-Dotfiles 'Native package inventory' { & (Join-Path $PSScriptRoot 'check-windows-packages.ps1') -Strict | Where-Object Status -EQ 'Missing' | Format-Table Key,Package }}
+if(-not $Offline){Check-Dotfiles 'Native and portable package inventory' { & (Join-Path $PSScriptRoot 'check-windows-packages.ps1') -Strict | Where-Object Status -EQ 'Missing' | Format-Table Key,Package }}
+else { Check-Dotfiles 'Portable package readiness (WinGet skipped)' { & (Join-Path $PSScriptRoot 'check-windows-packages.ps1') -PortableOnly -Strict } }
 Check-Dotfiles 'Configuration links' { & (Join-Path $PSScriptRoot 'setup-windows-tool-config.ps1') -Check }
 Check-Dotfiles 'Claude Code attribution settings' { & (Join-Path $PSScriptRoot 'setup-windows-claude-settings.ps1') -Check }
 Check-Dotfiles 'Windows Git overlay' {

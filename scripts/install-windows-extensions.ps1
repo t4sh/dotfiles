@@ -1,10 +1,11 @@
 #Requires -Version 7.0
 [CmdletBinding()]
-param([ValidateSet('code','cursor')][string]$Editor='code',[switch]$Apply,[switch]$Check,
+param([ValidateSet('code','grok-build','cursor')][string]$Editor='code',[switch]$Apply,[switch]$Check,
     [string]$UserDataDir, [string]$ExtensionsDir, [string]$Profile)
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'lib\windows-common.ps1')
 Assert-DotfilesWindows
+if ($Editor -eq 'grok-build') { $Editor = 'cursor' }
 if ([bool]$UserDataDir -ne [bool]$ExtensionsDir) { throw 'Isolation requires both -UserDataDir and -ExtensionsDir; no extension operation started.' }
 $scope=@()
 if ($UserDataDir) { $scope+=@('--user-data-dir',[IO.Path]::GetFullPath($UserDataDir),'--extensions-dir',[IO.Path]::GetFullPath($ExtensionsDir)) }
@@ -19,7 +20,17 @@ function Test-ExtensionInstalled([string]$Target, [string[]]$Inventory) {
     if ($Target.Contains('@')) { return $Target -in $Inventory }
     return $Target -in @($Inventory | ForEach-Object { ($_ -split '@')[0] })
 }
-$command=Get-Command $Editor -ErrorAction Stop
+$command=$null
+if ($Editor -eq 'cursor') {
+    $command=Get-Command grok-build -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+}
+if (-not $command) {
+    $command=Get-Command $Editor -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+}
+if (-not $command) {
+    $name = if ($Editor -eq 'cursor') { 'Grok Build' } else { 'VS Code' }
+    throw "$name CLI is unavailable. Install the app and reopen the terminal."
+}
 $installed=@(& $command.Source @scope --list-extensions --show-versions 2>$null)
 if($LASTEXITCODE -ne 0){throw "Cannot inventory $Editor extensions"}
 $missing=@($wanted | Where-Object {-not (Test-ExtensionInstalled $_ $installed)})

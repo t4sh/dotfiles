@@ -101,6 +101,9 @@ foreach ($package in $packages) {
         }
         if ($replaced) {
             # Sync-DotfilesBlockedDeskflow verified the replacement.
+        } elseif ($package.Mode -eq 'portable') {
+            & (Join-Path $PSScriptRoot 'install-windows-glab.ps1') -Apply
+            $status='Portable release verified'
         } elseif ($package.Mode -eq 'runtime') {
             # Runtime upgrades are owned by Topgrade. Bootstrap installs exact manifest names.
             if ($Upgrade) { $status='Runtime update delegated to Topgrade' }

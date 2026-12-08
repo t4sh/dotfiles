@@ -102,10 +102,14 @@ function Invoke-Stage {
 $userSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
 $maintenanceMutex = [Threading.Mutex]::new($false, "Global\DotfilesWindowsMaintenance-$userSid")
 $ownsMutex = $false
+$previousProcessPath = $env:Path
 try {
     try { $ownsMutex = $maintenanceMutex.WaitOne(0) }
     catch [Threading.AbandonedMutexException] { $ownsMutex = $true }
     if (-not $ownsMutex) { throw 'Windows maintenance is already running for this user. Wait for it to finish before running update-all again.' }
+
+    # Keep npm/CMD below its inherited environment limit without changing saved PATH.
+    if (-not $DryRun) { $env:Path = Merge-DotfilesPath @($env:Path) -ExistingOnly }
 
     if ($DryRun) {
         Write-Host 'Dry run previews Topgrade app/tool actions only; skill writes are skipped.' -ForegroundColor Blue
@@ -160,6 +164,11 @@ try {
                 $env:NO_COLOR = $previousNoColor
                 [Console]::OutputEncoding = $previousTopgradeEncoding
             }
+        }
+        Invoke-Stage -Name 'Declared Node runtime' -Action {
+            $nodeVersion = (Get-Content -LiteralPath (Join-Path $dotfiles '.node-version') -Raw).Trim()
+            if ($DryRun) { Write-Host "Preview: restore declared Node $nodeVersion after Topgrade." -ForegroundColor Blue; return }
+            Invoke-DotfilesNative volta.exe @('install',"node@$nodeVersion")
         }
         foreach ($editor in @('code','cursor')) {
             Invoke-Stage -Name "$editor extension policy" -Action {
@@ -233,6 +242,7 @@ try {
     }
     Write-Host "`nWindows maintenance complete." -ForegroundColor Green
 } finally {
+    $env:Path = $previousProcessPath
     if ($ownsMutex) { $maintenanceMutex.ReleaseMutex() }
     $maintenanceMutex.Dispose()
 }

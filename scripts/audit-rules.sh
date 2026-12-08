@@ -8,6 +8,7 @@
 #
 # Exits non-zero on any mismatch. Wired via `make rules-audit`.
 set -euo pipefail
+PYTHON="${PYTHON_BIN:-python3}"
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 DOTFILES="${DOTFILES:-$(cd -- "$SCRIPT_DIR/.." && pwd -P)}"
@@ -134,7 +135,7 @@ grep -Fq 'Re-evaluate task-conditional sections before later requests and action
 
 # The shared loader is an upstream snapshot. Check its complete folder against
 # the current public lock record instead of binding this audit to upstream prose.
-if ! python3 - "$DOTFILES" "$SKILL_CHECKER" <<'PY'
+if ! "$PYTHON" - "$DOTFILES" "$SKILL_CHECKER" <<'PY'
 import importlib.util
 import json
 from pathlib import Path
@@ -159,7 +160,7 @@ fi
 
 # Keep upstream replay inputs without coupling bootstrap to prompt wording or
 # assertions. Replaying these scenarios in a client is a separate check.
-if ! python3 - "$INIT_EVALS" <<'PY'
+if ! "$PYTHON" - "$INIT_EVALS" <<'PY'
 import json
 import sys
 

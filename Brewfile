@@ -47,6 +47,7 @@ brew "findutils"
 brew "fzf"
 # GitHub command-line tool
 brew "gh"
+brew "glab" # Official portable release on Windows; see config/windows-glab.json
 # Interpreter for PostScript and PDF
 brew "ghostscript"
 # Distributed revision control system
@@ -450,6 +451,7 @@ vscode "tyriar.sort-lines"
 vscode "unifiedjs.vscode-mdx"
 vscode "vunguyentuan.vscode-css-variables"
 vscode "vunguyentuan.vscode-postcss"
+vscode "yesho.pi-coding-agent-vscode"
 vscode "william-voyek.vscode-nginx"
 vscode "xabikos.javascriptsnippets"
 vscode "yatki.vscode-surround"

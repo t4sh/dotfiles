@@ -101,3 +101,35 @@ try {
 }
 Write-Output 'PASS: public editor restore, running no-op, dependency rejection, failure aggregation, targeted restore.'
 Write-Output "Disposable evidence retained: $fixture"
+
+# Two discovered launcher siblings must resolve to one command. Read-only fake inventory.
+$extensionState=@{Inventory=@(Get-Content (Join-Path $root Brewfile) | ForEach-Object { if ($_ -match '^vscode "([^"]+)"') { $matches[1] } });Calls=[Collections.Generic.List[object]]::new()}
+function Invoke-PublicExtensionLauncher {
+    $extensionState.Calls.Add(@($args)); $global:LASTEXITCODE=0
+    if ('--list-extensions' -notin $args) { throw 'Read-only fixture attempted installation' }
+    $extensionState.Inventory
+}
+function Get-Command {
+    param([string]$Name,[string]$CommandType,[string]$ErrorAction)
+    if ($Name -in @('code','grok-build','cursor')) {
+        [pscustomobject]@{Source='Invoke-PublicExtensionLauncher'}
+        [pscustomobject]@{Source='Unexpected-ExtensionlessLauncher'}
+    }
+}
+try {
+    $isolatedUser=Join-Path $fixture 'ExtensionUser'
+    $isolatedExtensions=Join-Path $fixture 'Extensions'
+    $declaredInventory=@($extensionState.Inventory)
+    $codeExceptions=@(Import-Csv (Join-Path $root config/windows-extensions.tsv) -Delimiter "`t" | Where-Object Editor -EQ code)
+    $extensionState.Inventory=@($declaredInventory | Where-Object { $_ -notin $codeExceptions.Id })+@($codeExceptions | Where-Object Replacement | Select-Object -ExpandProperty Replacement)
+    & (Join-Path $root scripts/install-windows-extensions.ps1) -Editor code -Check -UserDataDir $isolatedUser -ExtensionsDir $isolatedExtensions | Out-Null
+    $exceptions=@(Import-Csv (Join-Path $root config/windows-extensions.tsv) -Delimiter "`t" | Where-Object Editor -EQ cursor)
+    $extensionState.Inventory=@($declaredInventory | Where-Object { $_ -notin $exceptions.Id })+@($exceptions | Where-Object Replacement | Select-Object -ExpandProperty Replacement)
+    & (Join-Path $root scripts/install-windows-extensions.ps1) -Editor grok-build -Check -UserDataDir $isolatedUser -ExtensionsDir $isolatedExtensions -Profile 'Fixture Profile' | Out-Null
+    Assert ($extensionState.Calls.Count -eq 2) 'Duplicate siblings caused multiple or missing inventory calls'
+    foreach ($call in $extensionState.Calls) { Assert ($isolatedUser -in $call -and $isolatedExtensions -in $call) 'Duplicate launcher resolution escaped isolation' }
+    Assert ('Fixture Profile' -in $extensionState.Calls[1]) 'Launcher selection lost the editor profile'
+    Write-Output 'PASS: duplicate Code/Grok launcher siblings, isolated inventory and profile forwarding.'
+} finally {
+    Remove-Item Function:Get-Command,Function:Invoke-PublicExtensionLauncher
+}

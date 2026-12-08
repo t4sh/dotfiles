@@ -43,6 +43,13 @@ try {
     Set-DotfilesLink $source $ordinary | Out-Null
     if ((Get-DotfilesLinkMode $source $ordinary) -notin @('HardLink', 'SymbolicLink')) { throw 'Normal link or repeat repair failed' }
 
+    # Process-only filtering removes dead/empty entries; persistent merging remains additive.
+    $existing=Join-Path $fixture ordinary-dir
+    [IO.Directory]::CreateDirectory($existing)|Out-Null
+    $missing=Join-Path $fixture missing-dir
+    if ((Merge-DotfilesPath @(";$existing;;$missing;$existing;") -ExistingOnly) -cne $existing) { throw 'Process PATH filtering lost existing order/deduplication or retained dead entries' }
+    if ((Merge-DotfilesPath @("$existing;$missing")) -cne "$existing;$missing") { throw 'Default persistent PATH merge discarded an absent entry' }
+
     # Run the public updater's real refresh commands against dummy child scripts.
     $dotfiles = Join-Path $fixture 'refresh'
     [IO.Directory]::CreateDirectory((Join-Path $dotfiles 'scripts')) | Out-Null

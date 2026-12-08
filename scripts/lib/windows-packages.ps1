@@ -58,9 +58,10 @@ function Get-DotfilesWindowsPackages {
     $seen = @{}
     foreach ($row in $rows) {
         if ($seen.ContainsKey($row.Key)) { throw "Duplicate Windows mapping: $($row.Key)" }
-        if ($row.Mode -notin @('native','runtime','manual','excluded','macos-only') -or -not $row.Note) { throw "Invalid Windows mapping: $($row.Key)" }
+        if ($row.Mode -notin @('native','runtime','portable','manual','excluded','macos-only') -or -not $row.Note) { throw "Invalid Windows mapping: $($row.Key)" }
         if ($row.Mode -eq 'native' -and ($row.Source -notin @('winget','msstore') -or -not $row.Id)) { throw "Invalid native package: $($row.Key)" }
         if ($row.Mode -eq 'runtime' -and ($row.Source -notin @('uv','volta') -or -not $row.Id)) { throw "Invalid runtime package: $($row.Key)" }
+        if ($row.Mode -eq 'portable' -and ($row.Key -ne 'brew:glab' -or $row.Source -ne 'gitlab-release' -or $row.Id -ne 'GLab.GLab')) { throw "Invalid portable package: $($row.Key)" }
         $seen[$row.Key] = $row
     }
     $declared = @{}

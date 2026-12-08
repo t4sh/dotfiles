@@ -46,6 +46,6 @@ function Select-DotfilesWindowsPackages {
             (-not $_.Key.StartsWith('cask:') -or $_.Key -in $Selection.SelectedKeys) -and
             (-not $_.Key.StartsWith('mas:') -or 'all' -in $Selection.Groups)
         } |
-        Where-Object Mode -In @('native','runtime') |
+        Where-Object Mode -In @('native','runtime','portable') |
         Sort-Object Source,Id -Unique)
 }

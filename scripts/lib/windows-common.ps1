@@ -170,11 +170,12 @@ function Invoke-DotfilesNativeUtf8 {
     }
 }
 function Merge-DotfilesPath {
-    param([string[]]$Segments)
+    param([string[]]$Segments, [switch]$ExistingOnly)
     $seen = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
     $result = foreach ($segment in $Segments) {
         foreach ($entry in ($segment -split ';')) {
             $entry = $entry.Trim()
+            if ($ExistingOnly -and $entry -and -not (Test-Path -LiteralPath ([Environment]::ExpandEnvironmentVariables($entry.Trim('"'))) -PathType Container)) { continue }
             if ($entry -and $seen.Add($entry.TrimEnd('\','/'))) { $entry }
         }
     }

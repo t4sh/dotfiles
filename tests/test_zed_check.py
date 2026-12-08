@@ -6,6 +6,7 @@ import unittest
 import os
 import shutil
 import subprocess
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("zed_check", ROOT / "scripts/check-zed.py")
@@ -32,7 +33,7 @@ class ZedCheckTests(unittest.TestCase):
                 self.assertTrue(Path(bash).is_file(), "Git Bash is required")
             result = subprocess.run(
                 [bash, (ROOT / "scripts/audit-app-prefs.sh").as_posix()],
-                env={**os.environ, "DOTFILES": root.as_posix()}, capture_output=True, text=True,
+                env={**os.environ, "DOTFILES": root.as_posix(), "PYTHON_BIN": sys.executable}, capture_output=True, text=True,
             )
             self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertIn("invalid Zed JSONC", result.stdout + result.stderr)
@@ -40,7 +41,7 @@ class ZedCheckTests(unittest.TestCase):
             (settings.parent / "keymap.json").write_text('[// shortcuts\n]\n')
             valid = subprocess.run(
                 [bash, (ROOT / "scripts/audit-app-prefs.sh").as_posix()],
-                env={**os.environ, "DOTFILES": root.as_posix()}, capture_output=True, text=True,
+                env={**os.environ, "DOTFILES": root.as_posix(), "PYTHON_BIN": sys.executable}, capture_output=True, text=True,
             )
             self.assertEqual(valid.returncode, 0, valid.stdout + valid.stderr)
 

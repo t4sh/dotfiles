@@ -561,14 +561,15 @@
       "updatedAt": "2026-09-11T12:15:27.780Z"
     },
     "setup-matt-pocock-skills": {
+      "commit": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
+      "installedAt": "2026-06-28T11:15:39.868Z",
+      "pluginName": "mattpocock-skills",
+      "skillFolderHash": "7379433cdc4d65a022cf6747153be29e38a54fbf",
+      "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
-      "skillFolderHash": "b644b684781fd5baae57f6be000a180a4d4448d7",
-      "pluginName": "mattpocock-skills",
-      "installedAt": "2026-06-28T11:15:39.868Z",
-      "updatedAt": "2026-10-27T10:11:57.536Z"
+      "updatedAt": "2026-12-08T08:39:53.835Z"
     },
     "tdd": {
       "source": "mattpocock/skills",
@@ -870,14 +871,14 @@
       "updatedAt": "2026-11-20T19:36:39.992Z"
     },
     "better-layout": {
+      "commit": "102958398bc713f27ac352d84c0d3efce0544e95",
+      "installedAt": "2026-08-01T19:07:45.246Z",
+      "skillFolderHash": "cd8a4735b4bc3f1bd0f7bc84a7e2838bd354d97d",
+      "skillPath": "skills/better-layout/SKILL.md",
       "source": "jakubkrehel/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/jakubkrehel/skills.git",
-      "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
-      "skillPath": "skills/better-layout/SKILL.md",
-      "skillFolderHash": "64e4a3435623fc682c9c80e005dba3d1ffd87654",
-      "installedAt": "2026-08-01T19:07:45.246Z",
-      "updatedAt": "2026-11-19T12:10:30.886Z"
+      "updatedAt": "2026-12-08T08:39:29.862Z"
     },
     "better-typography": {
       "source": "jakubkrehel/skills",
@@ -940,13 +941,14 @@
       "updatedAt": "2026-10-09T18:12:23.649Z"
     },
     "setup-ts-deep-modules": {
+      "commit": "b2fb44151ea2afdfc7a15b5928eff495285e2dc4",
+      "installedAt": "2026-08-05T21:13:45.764Z",
+      "skillFolderHash": "cf5989f7012ee8a0157a46f11062c79bd5b83f65",
+      "skillPath": "skills/in-progress/setup-ts-deep-modules/SKILL.md",
       "source": "mattpocock/skills",
       "sourceType": "github",
       "sourceUrl": "https://github.com/mattpocock/skills.git",
-      "skillPath": "skills/in-progress/setup-ts-deep-modules/SKILL.md",
-      "skillFolderHash": "b32508a8a7d62c07d32d7c5cff84d357719def7f",
-      "installedAt": "2026-08-05T21:13:45.764Z",
-      "updatedAt": "2026-09-11T12:15:27.820Z"
+      "updatedAt": "2026-12-08T08:39:53.949Z"
     },
     "to-questionnaire": {
       "source": "mattpocock/skills",
@@ -1072,14 +1074,14 @@
       "updatedAt": "2026-10-14T21:20:02.214Z"
     },
     "fluid-functionalism": {
+      "commit": "ec4f5105277c2079d1a7412b8588c7bd9d2cdc58",
+      "installedAt": "2026-10-08T11:59:57.133Z",
+      "skillFolderHash": "e8bf2f7a28a9e7c9f937f7914563e05c10030d63",
+      "skillPath": "skills/fluid-functionalism/SKILL.md",
       "source": "mickadesign/fluid-functionalism",
       "sourceType": "github",
       "sourceUrl": "https://github.com/mickadesign/fluid-functionalism.git",
-      "commit": "1f716642a455c7a66e4cc7087c917dbe109f7943",
-      "skillPath": "skills/fluid-functionalism/SKILL.md",
-      "skillFolderHash": "e34cdc793bf1e8f5e1ccff8861a014ea0ed2b0be",
-      "installedAt": "2026-10-08T11:59:57.133Z",
-      "updatedAt": "2026-11-22T12:42:48.859Z"
+      "updatedAt": "2026-12-08T08:40:09.576Z"
     },
     "extract-design-system": {
       "source": "arvindrk/extract-design-system",
@@ -1194,14 +1196,14 @@
       "updatedAt": "2026-11-18T18:49:19.928Z"
     },
     "modern-web-guidance": {
+      "commit": "583b65a74d801452949eee62242c1e432b804b1e",
+      "installedAt": "2026-11-12T04:37:25.554Z",
+      "skillFolderHash": "ab1fd09aa5c32e4d395b4cedd2a6660d06caf098",
+      "skillPath": "skills/modern-web-guidance/SKILL.md",
       "source": "GoogleChrome/modern-web-guidance",
       "sourceType": "github",
       "sourceUrl": "https://github.com/GoogleChrome/modern-web-guidance.git",
-      "commit": "2b4aa13a72dd47cd135b06ce5abfccd92e19b24f",
-      "skillPath": "skills/modern-web-guidance/SKILL.md",
-      "skillFolderHash": "94cd548883b7cd735ee0d2bdd723c68a212a0933",
-      "installedAt": "2026-11-12T04:37:25.554Z",
-      "updatedAt": "2026-11-23T20:27:58.369Z"
+      "updatedAt": "2026-12-08T08:35:11.337Z"
     },
     "agents-sdk": {
       "source": "cloudflare/skills",

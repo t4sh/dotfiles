@@ -302,6 +302,7 @@ function Invoke-DotfilesNative($Executable, $Arguments) { $global:PublicMediaArg
     Invoke-PublicProjectionChild -ScriptPath $vlcFixture
     Invoke-PublicProjectionChild -ScriptPath (Join-Path $root 'tests/test_paseo_retirement.ps1')
     Invoke-PublicProjectionChild -ScriptPath (Join-Path $root 'tests/test_windows_app_groups.ps1')
+    Invoke-PublicProjectionChild -ScriptPath (Join-Path $root 'tests/test_windows_glab.ps1')
     Write-Output 'PASS: Deskflow policy and installer wiring, app groups, bootstrap prerequisite reporting, package coverage, VLC dispatch/input rejection/resolution, doctor PATH guidance, TLDR failure, and child exit propagation.'
 } finally {
     $resolvedFixture = [IO.Path]::GetFullPath($fixture)

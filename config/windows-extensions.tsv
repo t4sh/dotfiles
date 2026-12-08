@@ -6,7 +6,7 @@ cursor	ms-vscode-remote.remote-containers	anysphere.remote-containers			Use Curs
 cursor	github.remotehub				Unavailable through Cursor extension installer (not found, verified 2026-09-09); use local Git checkouts or VS Code for remote repository browsing.
 cursor	ms-vscode.azure-repos				Unavailable through Cursor extension installer (not found, verified 2026-09-09); use local Git checkouts or VS Code for remote repository browsing.
 cursor	1000ch.svgo				Deferred: use project-pinned SVGO in the asset pipeline.
-cursor	ahmadalli.vscode-nginx-conf				Deferred: add one NGINX provider when needed; avoid duplicate language providers.
+cursor	ahmadalli.vscode-nginx-conf	ahmadalli.vscode-nginx-conf	https://marketplace.visualstudio.com/_apis/public/gallery/publishers/ahmadalli/vsextensions/vscode-nginx-conf/0.3.5/vspackage	EA026D3101F6CDA9C5B7E513683D159F5BC3AB9198F51D427DE94F0A4958C581	Restore the NGINX formatter selected by the saved settings from the publisher's GPL-licensed VSIX when absent.
 cursor	andrejunges.handlebars				Cursor bundles Handlebars syntax; extra snippets are deferred.
 cursor	bbugh.change-color-format				Use the built-in CSS color picker for common formats; advanced conversion is deferred.
 cursor	burkeholland.simple-react-snippets				Deferred until a project needs recurring React snippets; use built-in user snippets meanwhile.
@@ -33,3 +33,4 @@ cursor	tal7aouy.indent-colorizer				Use built-in indentation guides; rainbow ind
 cursor	william-voyek.vscode-nginx				Deferred: unavailable through Cursor installer on 2026-09-09; review one grammar when NGINX editing is needed.
 code	foxundermoon.shell-format	foxundermoon.shell-format@7.2.5			7.2.8 is missing one_ini_bg.wasm (upstream issue 396); pin the verified prior release.
 cursor	foxundermoon.shell-format	foxundermoon.shell-format@7.2.5	https://github.com/foxundermoon/vs-shell-format/releases/download/7.2.5/shell-format-7.2.5.vsix	022325FC421709FA2BCF80B980BC64031B5B42E0442897AA96E5ACDD293CC692	7.2.8 cannot activate; Cursor catalog lacks 7.2.5, so use the author's MIT-licensed GitHub VSIX.
+cursor	yesho.pi-coding-agent-vscode	yesho.pi-coding-agent-vscode@1.1.37	https://github.com/YeSho-cpp/pi-coding-agent/releases/download/v1.1.37/Pi.Coding.Agent-1.1.37.vsix	69bd6c1ed8e28a53a599d3547cce36875aa458706fed8c11f1c7663aba9d5f6c	Grok Build catalog lacks this extension; use the publisher's AGPL-3.0-only release VSIX.
