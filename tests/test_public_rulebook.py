@@ -9,6 +9,35 @@ import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
+BASH = (str(Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'Git/bin/bash.exe')
+        if os.name == 'nt' else 'bash')
+
+
+class TerminalIntegrationFixture(unittest.TestCase):
+    def run_fixture(self, parent, *args):
+        fixture = ROOT / 'scripts/test-agent-terminal-integration.sh'
+        return subprocess.run([BASH, *args, fixture.as_posix()],
+                              env={**os.environ, 'TMPDIR': parent.as_posix()},
+                              capture_output=True, text=True, encoding='utf-8')
+
+    def test_profile_temp_directory_is_supported_and_cleaned(self):
+        with tempfile.TemporaryDirectory(dir=ROOT, prefix='runner temp ') as temp:
+            parent = Path(temp)
+            result = self.run_fixture(parent)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(list(parent.iterdir()), [])
+
+    def test_unexpected_fixture_parent_is_refused_before_cleanup(self):
+        with tempfile.TemporaryDirectory() as temp:
+            parent = Path(temp) / 'expected'
+            parent.mkdir()
+            other = Path(temp) / 'agent-terminal-integration.abc123'
+            other.mkdir()
+            script = 'other=$1; mktemp() { echo "$other"; }; source "$2"'
+            result = self.run_fixture(parent, '-c', script, 'bash', other.as_posix())
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('refusing unsafe fixture path', result.stderr)
+            self.assertTrue(other.is_dir())
 
 
 class PublicRulebookAudit(unittest.TestCase):
@@ -29,9 +58,7 @@ class PublicRulebookAudit(unittest.TestCase):
                      self.root / 'scripts/test-agent-terminal-integration.sh')
 
     def audit(self):
-        bash = (str(Path(os.environ.get('ProgramFiles', 'C:/Program Files')) / 'Git/bin/bash.exe')
-                if os.name == 'nt' else 'bash')
-        return subprocess.run([bash, (self.root / 'scripts/audit-rules.sh').as_posix()],
+        return subprocess.run([BASH, (self.root / 'scripts/audit-rules.sh').as_posix()],
                               env={**os.environ, 'DOTFILES': self.root.as_posix()},
                               capture_output=True, text=True, encoding='utf-8')
 

@@ -14,21 +14,23 @@ done < <(git rev-parse --local-env-vars)
 unset GIT_AUTHOR_NAME GIT_AUTHOR_EMAIL GIT_AUTHOR_DATE
 unset GIT_COMMITTER_NAME GIT_COMMITTER_EMAIL GIT_COMMITTER_DATE
 
-fixture_root="$(mktemp -d "${TMPDIR:-/tmp}/agent-terminal-integration.XXXXXX")"
-fixture_root="$(cd -- "$fixture_root" && pwd -P)"
-case "$fixture_root" in
-  /tmp/*|/private/tmp/*|/var/folders/*|/private/var/folders/*) ;;
-  *)
-    echo "refusing unsafe fixture path: $fixture_root" >&2
-    exit 1
-    ;;
-esac
+# Git Bash can resolve /tmp inside a Windows user profile. Restrict cleanup
+# to the generated directory directly beneath the physical temp directory.
+fixture_parent="$(cd -P -- "${TMPDIR:-/tmp}" && pwd -P)"
+fixture_dir="$(mktemp -d "$fixture_parent/agent-terminal-integration.XXXXXX")"
+fixture_dir="$(cd -P -- "$fixture_dir" && pwd -P)"
+if [[ "${fixture_dir%/*}" != "$fixture_parent" ||
+      ! "${fixture_dir##*/}" =~ ^agent-terminal-integration\.[[:alnum:]]{6}$ ]]; then
+  echo "refusing unsafe fixture path: $fixture_dir" >&2
+  exit 1
+fi
 
 cleanup() {
-  rm -rf -- "$fixture_root"
+  rm -rf -- "$fixture_dir"
 }
 trap cleanup EXIT
 
+fixture_root="$fixture_dir"
 # Git for Windows reports native paths in porcelain output. Use the same form
 # for expected paths; keep spaces/Unicode coverage on every platform.
 windows_paths=0
