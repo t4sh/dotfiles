@@ -3,8 +3,8 @@
 case "${OS:-}:$(uname -s)" in
   Windows_NT:*|*:MINGW*|*:MSYS*) echo 'This is a macOS workflow. On Windows run bin/dot.cmd help.' >&2; exit 2 ;;
 esac
-# Phased Brewfile operations. npm globals always run under .node-version, and
-# retired App Store receipts are kept out of the declarative Brewfile.
+# Phased Brewfile operations. npm globals install into the .node-version prefix, and
+# retired app declarations are kept out of the declarative Brewfile.
 set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
@@ -18,7 +18,7 @@ warn() { printf '\033[33m  ⚠\033[0m %s\n' "$*"; }
 
 usage() {
   cat <<'EOF'
-usage: scripts/brewfile.sh {core|apps|base|npm|mas|mas-optional|check|check-selected|dump|inventory} [destination]
+usage: scripts/brewfile.sh {core|apps|base|npm|mas|mas-optional|check|check-selected|dump|inventory|upgrade-formulae|upgrade-casks|upgrade-mas} [destination]
 
   core   install taps and formulae required by the bootstrap
   apps   install APP_GROUPS (default all); explicit groups also include essentials
@@ -29,24 +29,69 @@ usage: scripts/brewfile.sh {core|apps|base|npm|mas|mas-optional|check|check-sele
   check  check installed Brewfile entries with pinned Node active
   check-selected  check baseline packages plus APP_GROUPS; deferred apps are excluded
   dump   generate a backup Brewfile, retaining deferred declarations
-  inventory  generate installed declarations only, filtering retired MAS receipts
+  inventory  generate installed declarations only, filtering retired apps
+  upgrade-formulae  upgrade formulae after checking for retired installations
+  upgrade-casks  upgrade installed casks whose names are outside the retirement list
+  upgrade-mas  upgrade installed App Store apps outside the retirement holds
 EOF
 }
 
 [[ -f "$BREWFILE" ]] || die "Brewfile not found: $BREWFILE"
-[[ -f "$RETIRED_MAS_IDS" ]] || die "retired MAS manifest not found: $RETIRED_MAS_IDS"
+[[ -f "$RETIRED_MAS_IDS" ]] || die "retired app manifest not found: $RETIRED_MAS_IDS"
 
-assert_retired_mas_absent() {
-  local violations
-  violations="$(awk -F '\t' '
-    NR == FNR { if ($1 !~ /^#/ && $1 ~ /^[0-9]+$/) retired[$1] = 1; next }
-    /^[[:space:]]*mas[[:space:]]/ {
-      for (id in retired) {
-        if ($0 ~ ("id:[[:space:]]*" id "([^0-9]|$)")) print FNR ":" $0
-      }
+filter_retired_apps() {
+  local input="$1" mode="${2:-keep}"
+  awk -F '\t' -v mode="$mode" '
+    function package_token(name) {
+      sub(/^.*\//, "", name)
+      return name
     }
-  ' "$RETIRED_MAS_IDS" "$BREWFILE")"
-  [[ -z "$violations" ]] || die "Brewfile contains retired App Store IDs:
+    FILENAME == ARGV[1] {
+      if ($1 ~ /^[0-9]+$/) {
+        mas[$1] = 1
+        if ($4 == "hold-updates") held_mas[$1] = 1
+      }
+      if ($1 ~ /^(brew|cask):/) held_brew[$1] = 1
+      next
+    }
+    mode == "upgrade-casks" || mode == "installed-formula-holds" {
+      kind = mode == "upgrade-casks" ? "cask" : "brew"
+      held = (kind ":" package_token($0)) in held_brew
+      if ($0 ~ /^[[:alnum:]][[:alnum:]_.@+-]*(\/[[:alnum:]][[:alnum:]_.@+-]*)*$/ &&
+          held == (mode == "installed-formula-holds")) print
+      next
+    }
+    mode == "upgrade-mas" {
+      line = $0
+      sub(/^[[:space:]]+/, "", line)
+      split(line, parts, /[[:space:]]+/)
+      if (parts[1] ~ /^[0-9]+$/ && !(parts[1] in held_mas)) print parts[1]
+      next
+    }
+    {
+      retired = 0
+      name = $0
+      if (match(name, /^[[:space:]]*(brew|cask)[[:space:]]+"/)) {
+        kind = name ~ /^[[:space:]]*brew[[:space:]]/ ? "brew" : "cask"
+        name = substr(name, RLENGTH + 1)
+        sub(/".*$/, "", name)
+        retired = (kind ":" package_token(name)) in held_brew
+      } else if ($0 ~ /^[[:space:]]*mas[[:space:]]/ && match($0, /id:[[:space:]]*[0-9]+/)) {
+        id = substr($0, RSTART, RLENGTH)
+        sub(/^id:[[:space:]]*/, "", id)
+        retired = id in mas
+      }
+      if (mode == "report") {
+        if (retired) print FNR ":" $0
+      } else if (!retired) print
+    }
+  ' "$RETIRED_MAS_IDS" "$input"
+}
+
+assert_retired_apps_absent() {
+  local violations
+  violations="$(filter_retired_apps "$BREWFILE" report)"
+  [[ -z "$violations" ]] || die "Brewfile contains retired apps:
 $violations"
 }
 
@@ -61,22 +106,6 @@ activate_pinned_node() {
   # shellcheck disable=SC1090
   . "$nvm_sh"
   nvm use --silent "$node_pinned" >/dev/null || die "pinned Node $node_pinned is not installed (run: make node)"
-}
-
-filter_retired_mas() {
-  local input="$1" output="$2"
-  awk -F '\t' '
-    NR == FNR { if ($1 !~ /^#/ && $1 ~ /^[0-9]+$/) retired[$1] = 1; next }
-    {
-      skip = 0
-      if ($0 ~ /^[[:space:]]*mas[[:space:]]/) {
-        for (id in retired) {
-          if ($0 ~ ("id:[[:space:]]*" id "([^0-9]|$)")) { skip = 1; break }
-        }
-      }
-      if (!skip) print
-    }
-  ' "$RETIRED_MAS_IDS" "$input" > "$output"
 }
 
 preserve_curated_mas_on_empty_dump() {
@@ -244,7 +273,7 @@ run_optional_mas() {
   fi
 }
 
-assert_retired_mas_absent
+assert_retired_apps_absent
 
 case "${1:-}" in
   core)
@@ -256,7 +285,16 @@ case "${1:-}" in
     # Validate completely before Homebrew can consume any declarations.
     python3 "$SCRIPT_DIR/app_groups.py" project --brewfile "$BREWFILE" > "$selected"
     if [[ -s "$selected" ]]; then
-      brew bundle --file=- < "$selected"
+      # Homebrew Bundle can select Cursor as a fallback when code is missing.
+      awk '!/^[[:space:]]*vscode[[:space:]]+/' "$selected" | brew bundle --file=-
+      extensions=()
+      while IFS= read -r extension; do
+        extensions+=(--install-extension "$extension")
+      done < <(awk -F '"' '/^[[:space:]]*vscode[[:space:]]+/ {print $2}' "$selected")
+      if (( ${#extensions[@]} )); then
+        command -v code >/dev/null 2>&1 || die "VS Code CLI missing; install Visual Studio Code before restoring its extensions"
+        code "${extensions[@]}"
+      fi
     else
       echo 'App installation deferred (APP_GROUPS=none).'
     fi
@@ -267,9 +305,21 @@ case "${1:-}" in
     ;;
   npm)
     activate_pinned_node
-    awk '/^[[:space:]]*npm[[:space:]]+/' "$BREWFILE" | brew bundle --file=-
-    # Corepack is a Brewfile npm global; enable shims after it is installed.
-    corepack enable
+    # Keep Brewfile as the inventory. Bundle's install subprocess can pick
+    # Homebrew's Node interpreter, so run npm directly with the pinned Node.
+    npm_list="$(brew bundle list --npm --file="$BREWFILE")"
+    [[ -n "$npm_list" ]] || exit 0
+    npm_packages=()
+    while IFS= read -r package; do
+      if [[ -n "$package" ]]; then
+        npm_packages+=("$package")
+      fi
+    done <<< "$npm_list"
+    # Match Bundle's install policy: skip lifecycle scripts and releases
+    # younger than one day.
+    "$NVM_BIN/node" "$NVM_BIN/npm" install --global --ignore-scripts --min-release-age=1 \
+      --prefix "${NVM_BIN%/bin}" -- "${npm_packages[@]}"
+    "$NVM_BIN/corepack" enable
     ;;
   mas)
     command -v mas >/dev/null 2>&1 || die "mas missing; run: make brew-base"
@@ -302,8 +352,15 @@ case "${1:-}" in
       [[ -z "$merged" ]] || rm -f -- "$merged"
     }
     trap cleanup_dump EXIT HUP INT TERM
-    brew bundle dump --file="$tmp" --force
-    filter_retired_mas "$tmp" "$filtered"
+    brew bundle dump --file="$tmp" --force --no-vscode
+    filter_retired_apps "$tmp" | awk '!/^[[:space:]]*vscode[[:space:]]+/' > "$filtered"
+    if command -v code >/dev/null 2>&1; then
+      code --list-extensions | awk '
+        /^[[:alnum:]][[:alnum:]-]*\.[[:alnum:]][[:alnum:]_.-]*$/ {
+          printf "vscode \"%s\"\n", tolower($0)
+        }
+      ' >> "$filtered"
+    fi
     if [[ "$1" == "inventory" ]]; then
       # Audits must observe absence, even when backup preservation is enabled.
       merge_curated_declarations "$BREWFILE" "$filtered" "$merged" 0
@@ -317,6 +374,36 @@ case "${1:-}" in
     fi
     mv "$merged" "$2"
     merged=""
+    ;;
+  upgrade-formulae)
+    command -v brew >/dev/null 2>&1 || exit 0
+    # Brew may also upgrade installed dependents that were not passed by name.
+    held="$(brew list --formula --full-name | filter_retired_apps - installed-formula-holds)"
+    [[ -z "$held" ]] || die "Homebrew formula upgrades would touch retired installations:
+$held"
+    brew upgrade --formula
+    ;;
+  upgrade-casks)
+    command -v brew >/dev/null 2>&1 || exit 0
+    candidates="$(brew outdated --cask --greedy-auto-updates --quiet | filter_retired_apps - upgrade-casks)"
+    packages=()
+    while IFS= read -r candidate; do
+      [[ -n "$candidate" ]] && packages+=("$candidate")
+    done <<< "$candidates"
+    if [[ -n "$candidates" ]]; then
+      brew upgrade --cask --greedy-auto-updates "${packages[@]}"
+    fi
+    ;;
+  upgrade-mas)
+    command -v mas >/dev/null 2>&1 || exit 0
+    candidates="$(mas outdated | filter_retired_apps - upgrade-mas)"
+    packages=()
+    while IFS= read -r candidate; do
+      [[ -n "$candidate" ]] && packages+=("$candidate")
+    done <<< "$candidates"
+    if [[ -n "$candidates" ]]; then
+      mas upgrade "${packages[@]}"
+    fi
     ;;
   -h|--help|help) usage ;;
   *) usage >&2; exit 1 ;;

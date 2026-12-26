@@ -39,8 +39,8 @@ Canonical XSS, CSP, passthrough, and secrets audit for Eleventy + Nunjucks sites
   # List every | safe use — review each line
   grep -rnE "\|\s*safe\b" src/
   ```
-  Acceptable: trusted authored HTML, content rendered by `md` filter with `html: false`, output of `jsonScript`/`jsonCompact` inside `<script>`.
-  Unacceptable: anything from `_data/*.json` that originates from a CMS, form, or external feed.
+  Acceptable cases include trusted authored HTML, [reviewed Markdown output](filters.md#rendering-markdown-data) in an HTML body, and `jsonScript`/`jsonCompact` output inside `<script>`.
+  Never mark raw CMS, form or feed input safe. A JSON file is a data source, not a trust guarantee.
 
 - [ ] **Shortcodes escape their arguments.** Eleventy marks shortcode return values as safe HTML, so autoescape never sees them. Read each registered shortcode; every argument interpolated into markup must be escaped or allow-listed inside the function (see `filters.md` § Shortcodes vs filters).
   ```bash
@@ -109,14 +109,10 @@ Canonical XSS, CSP, passthrough, and secrets audit for Eleventy + Nunjucks sites
   ```
 
 - [ ] **`frame-ancestors` is delivered as an HTTP header, not via `<meta>`.**
+  In the browser's Network panel, reload the deployed page and inspect the final document response. Find the enforced `Content-Security-Policy` header and check the `frame-ancestors` directive against the intended framing policy. Inspect the site's host, CDN or server configuration. A meta tag or report-only policy cannot enforce this directive. For nginx deployments only, check the relevant server or location block and whether `always` covers the intended responses.
   ```bash
-  # In <meta> — silently ignored per CSP3, security theater
-  grep -rnE 'Content-Security-Policy[^"]*frame-ancestors' src/
-  # Expected: zero results
-  
-  # In nginx — required
+  # Optional nginx configuration check
   grep -E "frame-ancestors" /etc/nginx/conf.d/*.conf
-  # Expected: present and `always` flag set
   ```
 
 - [ ] **`X-Frame-Options: DENY` as legacy fallback.**
@@ -239,20 +235,20 @@ Canonical XSS, CSP, passthrough, and secrets audit for Eleventy + Nunjucks sites
 
 - [ ] **Build env vars used in `_data/*.js` are non-secret** (e.g. `COMMIT_SHA`, `BUILT_AT`).
   ```bash
-  grep -E "process\.env\." src/_data/*.js src/_data/*.cjs 2>/dev/null
-  # Each match: confirm the var is non-secret
+  grep -roE --include='*.js' --include='*.cjs' 'process\.env\.[[:alpha:]_][[:alnum:]_]*' src/_data/
+  # Review variable names without printing entire source lines or values
   ```
 
 - [ ] **No API keys, tokens, or credentials baked into output HTML/JS.**
   ```bash
-  grep -rE 'api[_-]?key|token|secret|password|bearer' out/ 2>/dev/null | head -20
-  # Each match: confirm it's a UI label, not a real credential
+  grep -rIlEi 'api[_-]?key|token|secret|password|bearer' out/ 2>/dev/null
+  # Inspect flagged files locally with a redacting secret scanner; report locations only
   ```
 
 - [ ] **CI secrets injected via env, never committed.**
   ```bash
   # Look for hardcoded credentials in workflow files
-  grep -rE '(api[_-]?key|token|secret|password)\s*[:=]\s*["\047][a-zA-Z0-9]{16,}' .github/workflows/
+  grep -rIlEi "(api[_-]?key|token|secret|password)[[:space:]]*[:=][[:space:]]*['\"][A-Za-z0-9]{16,}" .github/workflows/
   # Expected: zero results
   ```
 
@@ -334,7 +330,7 @@ If the site has any forms (contact, signup, search):
 - [ ] **CI uses the repository’s lockfile-preserving install command** (`pnpm install --frozen-lockfile`, `npm ci`, or the project-manager equivalent).
 - [ ] **`packageManager` field in `package.json` is pinned to an exact version.**
 - [ ] **Dependabot or equivalent is enabled.**
-- [ ] **Security advisories for critical dependencies (`@11ty/eleventy`, `markdown-it`, `tailwindcss`) are triaged and patched within the project’s documented severity-based SLA.**
+- [ ] **Security advisories for critical dependencies (`@11ty/eleventy`, the resolved Nunjucks implementation, `markdown-it`, `tailwindcss`) are triaged and patched within the project’s documented severity-based SLA.**
 - [ ] **No `*` or `latest` version specifiers in `package.json`.**
   ```bash
   grep -nE '"\^?[*]"|"\^?latest"' package.json

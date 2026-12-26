@@ -1,7 +1,19 @@
-# App Store receipts that remain installed locally but are no longer valid
-# Brewfile declarations. scripts/brewfile.sh filters these from generated dumps
-# and rejects them if they are reintroduced into Brewfile.
+# Retired package declarations, keyed by package manager identity.
+# scripts/brewfile.sh filters these from inventory and rejects their reintroduction.
 #
-# Format: <id>\t<label>\t<reason>
+# Format: <App Store ID, brew:name, cask:name, winget:ID, or msstore:ID>\t<label>\t<reason>[\thold-updates]
+# Homebrew entries always block upgrades. Receipt-only App Store exclusions use the optional flag.
 1236045954	Canary Mail	Manual installation only; retain vault preference backup and restore
 6714467650	Perplexity	Unavailable in the current storefront; replaced by Homebrew cask
+600067300	CDRViewer	Retired from dotfiles management	hold-updates
+1351639930	Gifski	Retired from dotfiles management	hold-updates
+brew:gifski	Gifski encoder	Retired from dotfiles management
+brew:hermes-agent	Hermes Agent CLI	Retired from dotfiles management
+cask:cursor	Cursor	Retired from dotfiles management
+cask:devtoys	DevToys	Retired from dotfiles management
+cask:hermes-desktop	Hermes Desktop	Retired from dotfiles management
+cask:stability-matrix	Stability Matrix	Retired from dotfiles management
+winget:DevToys-app.DevToys	DevToys	Retired from dotfiles management
+winget:ImageOptim.gifski	Gifski	Retired from dotfiles management
+msstore:9PGCV4V3BK4W	DevToys	Retired Microsoft Store edition
+msstore:9PMXK8CZC7KR	Hermes Agent	Retired Microsoft Store edition

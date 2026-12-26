@@ -51,7 +51,13 @@ class BrowseTests(unittest.TestCase):
     def test_platform_manifests_restore_permissions_and_mac_command(self):
         _, windows = config_for("config/windows-links.tsv", "${DOTFILES}/",
                                 "${HOME}/.config/opencode/opencode.jsonc")
-        self.assertEqual(self.mac["permissions"], windows["permissions"])
+        skills = [rule for rule in self.mac["permissions"] if rule["action"] == "skill"]
+        self.assertEqual(skills, windows["permissions"])
+        # The shell guard is Mac-only until it is tested in PowerShell.
+        shell = {rule["resource"]: rule["effect"] for rule in self.mac["permissions"]
+                 if rule["action"] == "shell"}
+        for command in ("rm *", "kill *", "git clean *", "git *reset *--hard*"):
+            self.assertEqual(shell.get(command), "ask", command)
         self.assertNotIn("browse", windows.get("mcp", {}).get("servers", {}))
         server = self.mac["mcp"]["servers"]["browse"]
         command = [arg.replace("{env:HOME}", str(self.home)) for arg in server["command"]]

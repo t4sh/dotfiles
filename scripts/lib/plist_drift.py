@@ -67,6 +67,7 @@ VOLATILE_KEY_PATTERNS = (
     r"^(displayConfigurationId|storedIdentifiers|resolutionFavorites|settingsPaneId)",
     r"^(persistedDisplayID|connected)@Display:",
     r"^value@.*(brightness|contrast|volume)",
+    r"^lastCombinedBrightnessValue@AppleController@Display:\d+$",
     # macOS input-source runtime state.
     r"^Apple(CurrentKeyboardLayoutInputSourceID|InputSourceHistory|SelectedInputSources|SavedCurrentInputSource|InputSourceUpdateTime)$",
 )

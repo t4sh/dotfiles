@@ -20,6 +20,44 @@ try {
     $extraBackupRoot = Join-Path $fixture 'extra-backups'
     New-Item -ItemType Directory -Path $fixture | Out-Null
     Copy-Item -LiteralPath (Join-Path $root 'apps/windows') -Destination $snapshot -Recurse
+    # Simulate package inventory and exit codes without using the host package manager.
+    function Assert-That([bool]$Condition, [string]$Message) {
+        if (-not $Condition) { throw $Message }
+    }
+    function Assert-Throws([scriptblock]$Action, [string]$Message) {
+        try { & $Action } catch { return }
+        throw $Message
+    }
+    $packageLogs=Join-Path $fixture 'package-logs'
+    $global:wingetExportArguments = @()
+    $global:packagePinFixture = $false
+    function winget.exe {
+        if ($args[0] -eq 'export') {
+            $global:wingetExportArguments = @($args)
+            $outIndex=[array]::IndexOf($args,'--output')
+            $export = if ($global:packagePinFixture -eq 'upgrade') { '{"Sources":[{"SourceDetails":{"Name":"winget"},"Packages":[{"PackageIdentifier":"QPDF.QPDF","Version":"12.4.2"}]}]}' } else { '{"Sources":[]}' }
+            [IO.File]::WriteAllText($args[$outIndex+1], $export)
+            $global:LASTEXITCODE=0
+        } elseif ($args[0] -eq 'list') {
+            $global:LASTEXITCODE=0
+        } else {
+            $idIndex=[array]::IndexOf($args,'--id')
+            $global:LASTEXITCODE=if($global:packagePinFixture){-1978335128}elseif($args[$idIndex+1] -eq 'Git.Git'){7}else{0}
+        }
+    }
+    try {
+        Assert-Throws {& (Join-Path $root 'scripts/install-windows-packages.ps1') -Apply -Only Git.Git,Mozilla.Firefox -AppGroups all -LogDirectory $packageLogs} 'package failures aggregate; unverified installer success fails'
+        Assert-That ($global:wingetExportArguments -contains '--accept-source-agreements') 'WinGet inventory preserves the agreement switch as one argument'
+        $packageResults=Import-Csv (Join-Path $packageLogs 'results.csv')
+        Assert-That ($packageResults.Count -eq 2) 'package loop continues after a failed installer'
+        Assert-That (@($packageResults | Where-Object Status -Like '*identity not found*').Count -eq 1) 'installer zero is not mistaken for verified installation'
+        $global:packagePinFixture = 'upgrade'
+        & (Join-Path $root 'scripts/install-windows-packages.ps1') -Upgrade -Apply -Only QPDF.QPDF -AppGroups all -LogDirectory $packageLogs
+        $packageResults=Import-Csv (Join-Path $packageLogs 'results.csv')
+        Assert-That ($packageResults.Count -eq 1 -and $packageResults[0].Status -eq 'Held by WinGet pin') 'upgrade preserves and reports an existing package pin without failing maintenance'
+        $global:packagePinFixture = 'install'
+        Assert-Throws {& (Join-Path $root 'scripts/install-windows-packages.ps1') -Apply -Only QPDF.QPDF -AppGroups all -LogDirectory $packageLogs} 'pinned exit is not accepted as a successful installation'
+    } finally { Remove-Item -LiteralPath Function:\winget.exe }
     $dummy = Join-Path $env:APPDATA 'Code/User/settings.json'
     New-Item -ItemType Directory -Path (Split-Path $dummy) -Force | Out-Null
     [IO.File]::WriteAllText($dummy, '{"editor.fontSize":52,"cSpell.words":["dummy-personal-word"]}')

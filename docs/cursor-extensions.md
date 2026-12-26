@@ -1,4 +1,4 @@
-# Cursor extension maintenance
+# Grok Build extension maintenance
 
 Reviewed 2026-09-09 against the user's 26-extension list, the installed VS Code
 package manifests, Cursor's bundled extensions, and Cursor's own catalog/CLI.
@@ -10,11 +10,11 @@ Prettier does not replace ESLint, SVGO, Autoprefixer, or Nunjucks formatting.
 Projects own formatting configuration; select the formatter in Cursor when needed.
 The public Cursor snapshot retains its minimal font and built-in theme settings.
 
-On macOS, `make cursor-extensions` installs Prettier. Both `make brew-base`
+On macOS, `make grok-build-extensions` installs Prettier and the verified Shell Format and NGINX VSIX packages. Both `make brew-base`
 and `make brew-apps` invoke it after package installation. Cursor's installer
 preserves existing extensions. Brewfile continues to own VS Code intent.
 
-On Windows, `dot extensions -Editor cursor -Apply` uses
+On Windows, `dot extensions -Editor grok-build -Apply` uses
 `config/windows-extensions.tsv`. This review narrows the requested 26 entries;
 the other previously declared Windows extensions remain part of that workflow.
 Excluded extensions already present are retained, not automatically uninstalled.
@@ -34,7 +34,7 @@ Data Cloud skills and their `.datacloud_skills_manifest`.
 | Requested extension | Cursor decision |
 | --- | --- |
 | `1000ch.svgo` | Defer. Use project-pinned SVGO in the asset pipeline. |
-| `ahmadalli.vscode-nginx-conf` | Defer. Choose one NGINX provider when needed, not two overlapping providers. |
+| `ahmadalli.vscode-nginx-conf` | Include the checksum-verified VSIX under the managed Grok Build extension policy. |
 | `andrejunges.handlebars` | Bundled Handlebars syntax covers basic editing. Additional snippets are optional. |
 | `bbugh.change-color-format` | Built-in CSS color picker handles common formats. Defer advanced conversions. |
 | `burkeholland.simple-react-snippets` | Defer. Add project/user snippets when repetitive React patterns justify them. |

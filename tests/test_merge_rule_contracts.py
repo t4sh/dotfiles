@@ -35,7 +35,12 @@ class MergeRuleContracts(unittest.TestCase):
             target.mkdir()
             (target / "SKILL.md").write_text("")
         shutil.copy2(ROOT / "scripts/check-skill-installation.py", script.parent)
+        shutil.copy2(ROOT / "scripts/skill_holds.py", script.parent)
+        shutil.copy2(ROOT / "scripts/skill_lock_names.py", script.parent)
         shutil.copy2(ROOT / "agents/.skill-lock.json", agents)
+        config = checkout / "config"
+        config.mkdir()
+        shutil.copy2(ROOT / "config/skills-refresh-holds.json", config)
         shutil.copytree(ROOT / "agents/skills/init-rulebook", skills / "init-rulebook",
                         dirs_exist_ok=True)
         return script
@@ -83,6 +88,21 @@ class MergeRuleContracts(unittest.TestCase):
                 "agents/rules/lifecycle/integration.md",
                 "exactly one trailing ` (#NNN)` with the original PR/MR numeric ID",
                 "integration subjects must end with the original request ID",
+            ),
+            (
+                "agents/rules/lifecycle/integration.md",
+                "The request reference occurs exactly once in the complete subject.",
+                "integration subject must contain the request reference exactly once",
+            ),
+            (
+                "agents/rules/lifecycle/integration.md",
+                "use the normal hosted merge or squash flow",
+                "normal hosted integration must be preferred when permitted",
+            ),
+            (
+                "agents/rules/lifecycle/integration.md",
+                "requires the user's explicit approval",
+                "local squash exceptions require explicit approval",
             ),
             (
                 "agents/rules/lifecycle/integration.md",

@@ -37,6 +37,7 @@ targetRules = ["generic-api-key"]
 condition = "AND"
 regexTarget = "line"
 regexes = [
+  '''(?m)^[ \t]*SubtleCrypto\.supports\('encapsulateKey', 'MLKEM768-X25519', 'HKDF'\) &&[ \t]*\r?$''',
   '''SubtleCrypto\.supports\('encapsulateKey', 'MLKEM768-X25519', 'ChaCha20-Poly1305'\)''',
   '''SubtleCrypto\?\.supports\?\.\('encapsulateKey', 'MLKEM768-X25519', 'ChaCha20-Poly1305'\)''',
 ]

@@ -229,9 +229,9 @@ This README.md is a conventional location for documenting skills collection, and
 
 * View global skills: `~/.local/bin/npx-stable skills list -g`
 
-* Clear globals if needed: `~/.local/bin/npx-stable skills remove --all -y -g`
-
-* Refresh all: `~/.local/bin/npx-stable skills update`
+* Refresh managed globals: `make skills-update` (or `~/.local/bin/npx-stable skills update -g`)
+* Check available updates: `~/.local/bin/npx-stable skills check -g`
+* Remove a reviewed individual skill: `~/.local/bin/npx-stable skills remove <name> -g`. Review and release its hold first if applicable.
 """
 
 

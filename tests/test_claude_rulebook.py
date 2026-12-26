@@ -140,6 +140,20 @@ class StartupCheckpointTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["selected"], [])
         self.assertFalse(self.denied(self.before()))
 
+    def test_host_browser_reference_selected_without_loading_other_host_workflows(self):
+        self.bootstrap()
+        selected = ["rules/04-host-tooling.md", "rules/host-tooling/browser.md"]
+        for name in selected:
+            self.read(name)
+        result = self.complete(*selected)
+        receipt = json.loads(result.stdout)
+        self.assertEqual(receipt["selected"], selected)
+        self.assertFalse(self.denied(self.before()))
+        for name in ("nimbalyst", "processes", "reports"):
+            self.assertNotIn(f"rules/host-tooling/{name}.md", receipt["evidence"])
+        self.assertNotIn("rules/02-attribution.md", receipt["evidence"])
+        self.assertNotIn("rules/07-worktree-lifecycle.md", receipt["evidence"])
+
     def test_partial_failed_and_content_mismatched_reads_cannot_complete(self):
         self.bootstrap()
         name = "rules/20-code-posture.md"

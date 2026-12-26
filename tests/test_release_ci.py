@@ -19,6 +19,21 @@ def evaluate(expression, event, message='', full=False):
                 dict(event=event, message=message, full=full, contains=lambda a, b: b in a))
 
 
+def push_ignored_paths(text):
+    push = re.search(r'^  push:\n(.*?)(?=^  \S|\Z)', text, re.M | re.S)
+    return re.findall(r"^      - '([^']+)'$", push.group(1), re.M)
+
+
+def matching_push(paths, ignored):
+    def matches(path, pattern):
+        # GitHub path filters distinguish * (one segment) from ** (any path).
+        regex = re.escape(pattern).replace(r'\*\*', '.*').replace(r'\*', '[^/]*')
+        return re.fullmatch(regex, path) is not None
+
+    return any(not any(matches(path, pattern) for pattern in ignored)
+               for path in paths)
+
+
 class ReleaseWorkflowTests(unittest.TestCase):
     def test_windows_release_runs_for_dispatch_or_marked_main_push(self):
         text = (ROOT / '.github/workflows/windows-verify.yml').read_text()
@@ -29,15 +44,22 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertFalse(evaluate(expression, 'push', 'ordinary maintenance'))
         self.assertNotIn('[skip ci]', text)
 
+    def test_windows_release_runs_native_skill_integrity_fixture(self):
+        text = (ROOT / '.github/workflows/windows-verify.yml').read_text()
+        command = 'pwsh -NoProfile -File tests/test_windows_skill_integrity.ps1'
+        self.assertIn(command, text)
+        self.assertLess(text.index('uv python install 3.12'), text.index(command))
+        self.assertLess(text.index(command), text.index('Run native Windows fixtures'))
+
     def test_mac_release_uses_full_fixtures_and_preserves_smoke_default(self):
         text = (ROOT / '.github/workflows/macos-verify.yml').read_text()
+        fixture_command = 'make test-ci-smoke' if '[full ci]' in text else 'make test-public'
+        self.assertLess(text.index('brew install ripgrep'), text.index(fixture_command),
+                        'Preference-audit fixtures require Ripgrep')
         if '[full ci]' not in text:
             # Public Mac validation already runs its complete fixture target on every push.
             self.assertIn('make test-public', text)
             return
-        push_scope = text.split('  push:', 1)[1].split('  pull_request:', 1)[0]
-        self.assertNotIn("'public-projection/**'", push_scope,
-                         'Receipt-only final pushes must reach the release gate')
         timeout = re.search(r'^    timeout-minutes: (.+)$', text, re.M).group(1)
         cases = [('push', 'ordinary maintenance', False, 5),
                  ('push', 'release [full ci]', False, 20),
@@ -53,6 +75,47 @@ class ReleaseWorkflowTests(unittest.TestCase):
                 self.assertEqual(bool(evaluate(conditions[0], event, message, full)), not expected_full)
                 for condition in conditions[1:]:
                     self.assertEqual(bool(evaluate(condition, event, message, full)), expected_full)
+
+    def test_private_platform_pushes_skip_reviews_preserve_release_receipts(self):
+        mac = (ROOT / '.github/workflows/macos-verify.yml').read_text()
+        windows = (ROOT / '.github/workflows/windows-verify.yml').read_text()
+        gitleaks = (ROOT / '.github/workflows/gitleaks.yml').read_text()
+        if '[full ci]' not in mac:
+            # Public workflows retain their own automatic verification policy.
+            self.assertIn('make test-public', mac)
+            self.assertNotIn('public-projection/', mac + windows + gitleaks)
+            return
+
+        mac_ignored = push_ignored_paths(mac)
+        windows_ignored = push_ignored_paths(windows)
+        self.assertEqual(mac_ignored, windows_ignored,
+                         'Private native release pushes must use the same path scope')
+        review_paths = [
+            'public-projection/README.md',
+            'public-projection/january-2027-candidate-verification.md',
+            'public-projection/pending/skill-hold-guard.md',
+            'public-projection/public-scope-review-2026-10-10.md',
+            'public-projection/public-commit-body-2026-10-10.txt',
+        ]
+        receipt_path = 'public-projection/receipts/release-20270108.md'
+        for ignored in (mac_ignored, windows_ignored):
+            for path in review_paths:
+                with self.subTest(path=path):
+                    self.assertFalse(matching_push([path], ignored))
+            self.assertFalse(matching_push(review_paths, ignored))
+            self.assertFalse(matching_push(
+                ['agents/skills/example/SKILL.md', 'agents/.skill-lock.json', 'Skillsfile'],
+                ignored))
+            self.assertTrue(matching_push([receipt_path], ignored))
+            self.assertTrue(matching_push([*review_paths, receipt_path], ignored))
+            for path in ('scripts/link.sh', 'install.ps1', 'config/public-projection.tsv',
+                         'config/skills-refresh-holds.json',
+                         'agents/rules/23-verification.md',
+                         '.github/workflows/macos-verify.yml'):
+                with self.subTest(path=path):
+                    self.assertTrue(matching_push([*review_paths, path], ignored))
+        self.assertTrue(matching_push(review_paths, push_ignored_paths(gitleaks)))
+        self.assertTrue(matching_push([receipt_path], push_ignored_paths(gitleaks)))
 
 
 if __name__ == '__main__':

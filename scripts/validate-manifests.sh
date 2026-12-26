@@ -7,6 +7,14 @@ DOTFILES="${DOTFILES:-$(cd -- "$SCRIPT_DIR/.." && pwd -P)}"
 DESTINATIONS_TMP=""
 DOMAINS_TMP=""
 PLISTS_TMP=""
+CHECK_SOURCES=0
+PUBLIC_MANIFEST_ONLY_SNAPSHOTS=(
+  macos/services.plist
+  macos/trackpad.plist
+  macos/bluetooth-trackpad.plist
+  macos/mouse.plist
+  macos/bluetooth-mouse.plist
+)
 
 cleanup() {
   if [[ -n "$DESTINATIONS_TMP" ]]; then rm -f -- "$DESTINATIONS_TMP"; fi
@@ -53,6 +61,9 @@ validate_symlinks() {
       die "$manifest:$number source must be beneath an owned root (\$DOTFILES, \$HOME/.secrets, or \$HOME/.agents): $src"
     [[ "$expanded_dst" == "$HOME/"* ]] || \
       die "$manifest:$number destination must be beneath the owned root \$HOME: $dst"
+    if (( CHECK_SOURCES )) && [[ "$expanded_src" == "$DOTFILES/"* && ! -e "$expanded_src" ]]; then
+      die "$manifest:$number missing repository source: $src"
+    fi
     if grep -Fqx -- "$expanded_dst" "$DESTINATIONS_TMP"; then
       die "$manifest:$number duplicates destination: $dst"
     fi
@@ -78,6 +89,13 @@ validate_apps() {
       die "$manifest:$number plist must be repo-relative without placeholders: $plist"
     [[ "$plist" != ../* && "$plist" != *'/../'* && "$plist" != */.. && "$plist" != ./* && "$plist" != *'/./'* ]] || \
       die "$manifest:$number plist must not contain dot segments: $plist"
+    if (( CHECK_SOURCES )) && [[ ! -f "$DOTFILES/$plist" ]]; then
+      manifest_only=0
+      for exception in "${PUBLIC_MANIFEST_ONLY_SNAPSHOTS[@]}"; do
+        [[ "$plist" == "$exception" ]] && manifest_only=1
+      done
+      (( manifest_only )) || die "$manifest:$number missing app snapshot: $plist"
+    fi
     if grep -Fqx -- "$domain" "$DOMAINS_TMP"; then
       die "$manifest:$number duplicates domain: $domain"
     fi
@@ -89,9 +107,15 @@ validate_apps() {
   done < "$manifest"
 }
 
+if [[ "${2:-}" == --check-sources && $# == 2 ]]; then
+  CHECK_SOURCES=1
+elif (( $# > 1 )); then
+  die "usage: validate-manifests.sh [symlinks|apps|all] [--check-sources]"
+fi
+
 case "${1:-all}" in
   symlinks) validate_symlinks ;;
   apps) validate_apps ;;
   all) validate_symlinks; validate_apps ;;
-  *) die "usage: validate-manifests.sh [symlinks|apps|all]" ;;
+  *) die "usage: validate-manifests.sh [symlinks|apps|all] [--check-sources]" ;;
 esac

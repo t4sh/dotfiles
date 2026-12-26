@@ -35,6 +35,8 @@ Each stage reports elapsed seconds. Topgrade output is retained in
 `%TEMP%/dotfiles-topgrade-*.log`; failures point to that run's log. Retry only the
 named failing step instead of repeating all maintenance.
 A second maintenance invocation for the same Windows user exits before its first stage.
+An upgrade that encounters an existing WinGet pin reports `Held by WinGet pin` and leaves the pin in place. An installation blocked by a pin still fails. After restoring the declared Node version, the maintenance runner updates installed Volta packages with a short process-only PATH and restores the caller’s PATH even on failure. Topgrade skips its duplicate Volta step.
+
 Windows package maintenance pins Topgrade to 17.15.0, the upstream build that
 ran under Application Control on the reference Windows host. Code Integrity
 blocked 17.16.0. The stage log records Win32 error 4551 if a launch is denied.
@@ -46,25 +48,7 @@ the caller's encoding and color environment are restored after the stage.
 Codex's desktop-bundled CLI is maintained with the desktop app; Topgrade's
 standalone Codex updater is disabled.
 
-Hermes is excluded from Windows `update-all`, including Topgrade. Keep its runtime
-updates deliberate and verify them separately; a successful runtime check does
-not enable automatic updates. Other updates and Mac maintenance remain
-independent. Installation, settings, source launch and taskbar repair remain
-available.
-
-For deliberate standalone testing, use `scripts/update-windows-hermes.ps1`.
-It honors `HERMES_HOME`, resolves the official managed runtime or a legacy venv,
-verifies the runtime before and after updating, and logs startup
-failures with the OS error and exact executable path in
-`%TEMP%/dotfiles-hermes-update-*.log`. After a successful update it repairs the
-source shortcut and checks shared skills. See
-[Hermes Windows setup](docs/hermes-preferences.md#windows-source-launcher-and-shared-skills).
-
-Managed Hermes calls use a compact process-local PATH. Windows cmd.exe can
-drop inherited PATH values over 8,191 characters, and pnpm adds directories
-for nested lifecycle scripts. The managed runtime starts with the host tools it
-needs, then Hermes supplies its pinned tools to child processes. The caller's
-PATH and profile environment are restored after success or failure.
+Hermes is retired from dotfiles-managed Windows setup and maintenance. The old dot command and direct Windows update, launch, setup, shortcut and runtime-repair scripts fail closed, including dry runs. The frozen shared library and historical fixtures remain for compatibility review and are excluded from current verification. See [Retired software](docs/retired-software.md).
 
 After launching an editor with Settings Sync enabled, rerun its targeted
 extension check. Sync can replace a restored extension pin. For example, use
@@ -72,10 +56,15 @@ extension check. Sync can replace a restored extension pin. For example, use
 the declared version.
 
 Maintenance prepares gcloud's copied update Python only for Topgrade and restores
-the caller's `CLOUDSDK_PYTHON` afterward. After Topgrade, VS Code and Cursor
+the caller's `CLOUDSDK_PYTHON` afterward. After Topgrade, VS Code and Grok Build
 extensions are reconciled with the declared versions. Skill refresh shows one
 progress line per source; failures point to `%TEMP%/dotfiles-skills-*.log`.
-Inventory and license diagnostics are in `%TEMP%/dotfiles-skills-checks.log`.
+Inventory, locked-tree integrity, rule and license diagnostics are in
+`%TEMP%/dotfiles-skills-checks.log`. The post-refresh tree check blocks an
+incomplete locked snapshot before runtime setup. The guarded global refresh preserves
+`config/skills-refresh-holds.json` pins. No skills currently require a hold. The shared updater restores Vercel metadata, verifies shadcn resources and applies the reviewed Hallmark correction automatically. Approved held-skill fixes have a
+separate `patchedFolderHash`; keep their reviewed source lock and test any
+retained correction before updating the pin. See [Agents and skills](README.md#agents--skills).
 The wrapper passes npm's `--yes` before `skills` and closes stdin to prevent
 a first-use CLI installation from waiting on a hidden confirmation.
 Python discovery checks the physical executable and runs a bounded version probe.
@@ -162,6 +151,7 @@ Run from the checkout, or use `dot` after setup adds its directory to PATH:
 |---|---|
 | `bin\dot.cmd help` | List native commands |
 | `bin\dot.cmd doctor -Strict` | Check runtime, policy and configured surfaces |
+| `bin\dot.cmd doctor agents` / `make doctor-agents` | Check public managed agent links and scoped clients |
 | `bin\dot.cmd packages-check` | Compare declared packages |
 | `bin\dot.cmd packages -Apply` | Install declared package counterparts |
 | `bin\dot.cmd setup-status` / `make setup-status` | Report selected and deferred apps with local setup checks |
@@ -171,9 +161,7 @@ Run from the checkout, or use `dot` after setup adds its directory to PATH:
 | `bin\dot.cmd default-apps -Check` | Verify the declared VLC file associations |
 | `bin\dot.cmd backup -Apply` | Retain curated public app templates |
 | `bin\dot.cmd upgrade` | Update apps, runtimes and skills |
-| `bin\dot.cmd hermes -Apply` | Apply shared-skill paths and source launcher; close Hermes first |
-| `bin\dot.cmd hermes-launcher -Check` | Verify Start → Hermes selects source launch |
-| `make skills` | Verify checked-in skill metadata |
+| `make skills` | Verify checked-in skill metadata and complete locked trees |
 
 OpenCode CLI updates belong to the outer WinGet stage through `Anomaly.OpenCode`.
 Its duplicate Topgrade step is disabled: Topgrade 17.13 rejects the CLI's bare
@@ -207,11 +195,11 @@ its single display-format template is separate from full private Dato recovery.
 ### Editor restore readiness
 
 Use `dot restore-apps -Only sublime -Apply` for Sublime, or `-Only vscode` /
-`-Only cursor` for one of the other editors. VS Code and Cursor restore also
+`-Only grok-build` for one of the other editors. VS Code and Grok Build restore also
 install the declared extensions with Windows replacements. Reviewed version pins
 are checked by version; direct VSIX releases must match their declared SHA256.
 For disposable editor validation, pass both `-RoamingRoot` and `-ExtensionsDir`
-with `-Only vscode` or `-Only cursor`; this keeps extension installation isolated.
+with `-Only vscode` or `-Only grok-build`; this keeps extension installation isolated.
 
 Sublime restore installs the shared default-syntax helper and checks declared
 packages, selected theme/color resources and the MultiMarkdown syntax resource.
@@ -226,6 +214,15 @@ to managed files wait until it is closed. A failed or deferred Sublime stage
 does not prevent the other restore stages from being attempted; the command
 reports the combined failures at the end. Personal keybindings, snippets, tasks,
 profiles and extension state are not part of the curated public templates.
+
+### Elyx
+
+Elyx is a vendor-installed design editor. Obtain the Windows installer from
+[Elyx](https://elyx.design/) and install its matching CLI during onboarding.
+For headless installation, follow the [official CLI instructions](https://elyx.design/docs/ai/elyx-cli).
+The `elyx` and `elyx-code` skills use the shared lock on both platforms. Elyx
+preference capture and restore currently cover macOS. Windows preference
+paths and native restore remain unverified.
 
 ### VLC file associations
 
@@ -273,18 +270,21 @@ isolated dummy preference roots and verifies that public templates remain intact
 ```powershell
 pwsh -NoProfile -File tests/test_public_windows.ps1
 pwsh -NoProfile -File tests/test_public_windows_editors.ps1
+pwsh -NoProfile -File tests/test_public_windows_agent_links.ps1
 pwsh -NoProfile -File tests/test_public_windows_maintenance.ps1
 pwsh -NoProfile -File tests/test_public_windows_projection.ps1
 pwsh -NoProfile -File tests/test_windows_skills_prompt.ps1
+pwsh -NoProfile -File tests/test_windows_skill_integrity.ps1
 pwsh -NoProfile -File tests/test_windows_python_discovery.ps1
 pwsh -NoProfile -File tests/test_windows_update_reporting.ps1
-pwsh -NoProfile -File tests/test_public_windows_hermes.ps1
+pwsh -NoProfile -File tests/test_public_windows_retired_hermes.ps1
+python -B tests/test_skill_refresh_holds.py
 ```
 
 The PowerShell `port-info <port>` helper inspects connections. The misleading former
 `free-port` name is removed when the profile reloads; it never terminated listeners.
 
-## Agent settings and Hermes commands
+## Agent settings
 
 Windows bootstrap merges the saved Claude attribution settings while preserving
 other user settings. Run `dot claude-settings -Apply` to restore them or
@@ -296,8 +296,4 @@ default `%USERPROFILE%\.claude` directory. The equivalent Make targets are
 `%USERPROFILE%\.config\opencode`. Windows uses the shared skill permissions in
 `config/opencode/opencode.jsonc`. Browse lives in the Mac configuration.
 
-`dot hermes-runtime -Check` checks the Hermes interpreter.
-`dot hermes-update -DryRun` previews the standalone updater; close Hermes
-before applying `dot hermes-update`. Personal model choices and credentials
-remain local. Live update and GUI acceptance require an initialized test
-installation; fixture success alone does not establish those results.
+The former Hermes setup and update commands are retired. Personal preferences and credentials remain outside this public configuration.

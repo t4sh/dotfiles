@@ -12,6 +12,75 @@ ROOT = Path(__file__).resolve().parents[1]
 @unittest.skipIf(os.name == "nt", "POSIX shell fixture; no native Windows changes")
 class AccountShellSetup(unittest.TestCase):
     @unittest.skipUnless(shutil.which("zsh"), "Zsh unavailable")
+    def test_startup_keeps_completion_paths_unique_in_nested_shells(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            brew, local, system = (str(home / name) for name in ("brew", "local", "system"))
+            for inherited in ((local, system), (brew, local, brew, system)):
+                with self.subTest(inherited=inherited):
+                    result = subprocess.run(
+                        ["zsh", "-dfc",
+                         'source "$1"; fpath[1,0]="$2"; print -rl -- "${fpath[@]}"',
+                         "fixture", str(ROOT / "zsh/zshenv"), brew],
+                        env=dict(os.environ, HOME=str(home), FPATH=os.pathsep.join(inherited)),
+                        text=True, capture_output=True, timeout=10,
+                    )
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout.splitlines(), [brew, local, system])
+
+    @unittest.skipUnless(shutil.which("zsh"), "Zsh unavailable")
+    def test_zsh_bench_times_execution_instead_of_echoed_input(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            history = home / ".zsh_history"
+            history.write_text("fixture-history\n")
+            (home / ".zshrc").write_text(
+                'sleep 0.08\nPROMPT="fixture> "\n'
+                'HISTFILE=$HOME/.zsh_history\nHISTSIZE=100\nSAVEHIST=100\n'
+                'setopt SHARE_HISTORY\npreexec() { sleep 0.2; }\n'
+            )
+            result = subprocess.run(
+                [str(ROOT / "bin/dot"), "zsh-bench", "--runs", "1"],
+                env=dict(os.environ, HOME=str(home), ZDOTDIR=str(home)),
+                text=True, capture_output=True, timeout=20,
+            )
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            _, prompt, command = result.stdout.splitlines()
+            self.assertTrue(prompt.startswith("First prompt"))
+            self.assertTrue(command.startswith("First command"))
+            self.assertGreaterEqual(float(prompt.split()[2]), 75)
+            self.assertGreaterEqual(float(command.split()[2]), 200)
+            self.assertEqual(history.read_text(), "fixture-history\n")
+
+    @unittest.skipUnless(shutil.which("zsh"), "Zsh unavailable")
+    def test_profile_ranks_self_time_in_one_additional_shell(self):
+        with tempfile.TemporaryDirectory() as directory:
+            home = Path(directory)
+            config = home / "config with spaces"
+            config.mkdir()
+            (config / ".zshenv").write_text(
+                'if zmodload -e zsh/zprof; then print profiled; else print plain; fi >> "$HOME/runs"\n'
+                'fixture_child() { sleep 0.04; }\n'
+                'fixture_parent() { fixture_child; }\nfixture_parent\n'
+            )
+            (config / ".zshrc").write_text(
+                'for n in {1..6}; do eval "fixture_$n() { :; }"; "fixture_$n"; done\n'
+            )
+            result = subprocess.run(
+                [str(ROOT / "bin/dot"), "zsh-bench", "--runs", "2", "--profile"],
+                env=dict(os.environ, HOME=str(home), ZDOTDIR=str(config)),
+                text=True, capture_output=True, timeout=20,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual((home / "runs").read_text().splitlines(), ["plain", "plain", "profiled"])
+            rows = [line.split() for line in result.stdout.split("  Function\n")[1].splitlines()]
+            self.assertEqual(len(rows), 5)
+            self.assertEqual(rows[0][2], "fixture_child")
+            self.assertGreaterEqual(float(rows[0][0]), 35)
+            times = [float(row[0]) for row in rows]
+            self.assertEqual(times, sorted(times, reverse=True))
+
+    @unittest.skipUnless(shutil.which("zsh"), "Zsh unavailable")
     def test_highlighting_loads_after_local_editor_widgets(self):
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory)

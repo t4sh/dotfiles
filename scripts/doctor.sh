@@ -297,12 +297,18 @@ else
 fi
 check_executable "$HOME/.local/bin/node-stable" "node-stable shim"
 check_executable "$HOME/.local/bin/npx-stable" "npx-stable shim"
+check_executable "$HOME/.local/bin/npx-stable-real" "pinned npx runtime"
+if [[ -L "$HOME/.local/bin/npx-stable" && "$(readlink "$HOME/.local/bin/npx-stable")" == "$DOTFILES/bin/npx-stable" ]]; then
+  ok "npx-stable uses the guarded skills launcher"
+else
+  warn "npx-stable lacks the skill hold guard; run: make shims"
+fi
 
 if have python3 && [ -f "$DOTFILES/agents/.skill-lock.json" ] && [ -f "$DOTFILES/Skillsfile" ]; then
   if python3 "$DOTFILES/scripts/gen-skillsfile.py" --check >/dev/null 2>&1; then
     ok "Skillsfile in sync with agents/.skill-lock.json"
   else
-    warn "Skillsfile out of sync; run: make skills-manifest"
+    warn "Skillsfile or pinned hold differs; run: python3 scripts/skill_holds.py, then make skills-manifest"
   fi
 else
   warn "Skillsfile sync check skipped (python3, lockfile, or Skillsfile missing)"

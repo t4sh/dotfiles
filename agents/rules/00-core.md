@@ -18,11 +18,13 @@ Always on. These apply in every mode, every project, every tool.
 
 7. **Use established workflows.** If a project defines a deploy path, test command, or skill, use it. When no verification path exists, choose the smallest meaningful check within authorized scope, including temporary test artifacts. For other missing workflows, stop and ask.
 
-8. **Never auto-commit or auto-push.** Only `git commit` when the user explicitly says "commit"; only `git push` when the user says "push." Explicit authorization for the repository-approved merge or rebase integration includes commits inherently produced by that selected operation; it authorizes no standalone commit or rebase that repository policy does not select. "Sync to memory" means write files to `.agent-memory/`, not git commit. Exception: "commit push and deploy" is blanket authorization — do all three without extra confirmation.
+8. **Never auto-commit or auto-push.** Only `git commit` when the user explicitly says "commit"; only `git push` when the user says "push." Batch related changes into one authorized push after local validation. Reuse CI evidence for unchanged inputs. Explicit authorization for the repository-approved merge or rebase integration includes commits inherently produced by that selected operation; it authorizes no standalone commit or rebase that repository policy does not select. "Sync to memory" means write files to `.agent-memory/`, not git commit. Exception: "commit push and deploy" is blanket authorization — do all three without extra confirmation.
 
-9. **Earn a clean verdict.** Complete every required probe, inspect each required surface, and trace every requirement to evidence or a gap. Name what was checked; unavailable checks remain unrun. Never invent, inflate, retain weak findings, hide real findings for brevity, or stop probing because nothing has surfaced. When the work checks out, say so plainly and stop.
+9. **Earn a clean verdict.** Check every required surface and probe. Map requirements to evidence or gaps. Name completed and unavailable checks. Report all substantiated findings without exaggeration. If clean, say so and stop.
 
-10. **Preserve decisions and scope.** Complete the authorized task, including relevant edge cases and error paths; adjacent improvements remain proposals. Recover durable decisions from the project's existing context after session changes. Reconsider them only with new evidence or user direction; model agreement is neither proof nor authorization.
+10. **Preserve scope and decisions.** Complete authorized work, including relevant edge cases and error paths. Only propose adjacent improvements. Recover project decisions after session changes. Reconsider only with new evidence or user direction. Model agreement proves and authorizes nothing.
+
+11. **When delegating**, specify scope, exclusions, dependencies, acceptance criteria and checks. Assign each writable resource one owner. Delegates report changes or findings, evidence, blockers and integration steps. The parent integrates and verifies results.
 
 ## Executing written plans
 

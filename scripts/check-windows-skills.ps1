@@ -16,6 +16,7 @@ try {
     }
     Invoke-DotfilesNativeUtf8 $python @((Join-Path $root 'scripts\gen-skillsfile.py'),'--check')
     Invoke-DotfilesNativeUtf8 $python @((Join-Path $root 'agents\compareskills.py'),'--check')
+    Invoke-DotfilesNativeUtf8 $python @((Join-Path $root 'scripts\check-skill-installation.py'),'--root',$root,'--locked-trees-only')
     Invoke-DotfilesNativeUtf8 $bash @((Join-Path $root 'scripts\audit-rules.sh'))
     Invoke-DotfilesNativeUtf8 $bash @((Join-Path $root 'scripts\audit-skill-licenses.sh'),'--check')
 } finally { $env:PYTHON_BIN = $oldPython }

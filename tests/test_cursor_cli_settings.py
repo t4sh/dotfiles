@@ -103,7 +103,7 @@ restore_reopen_apps
 
     @unittest.skipUnless(sys.platform == "darwin", "macOS Make restore target")
     def test_targeted_make_restore_uses_live_home(self):
-        result = subprocess.run(["make", "restore-cursor-cli", "cursor-cli-check"], cwd=ROOT,
+        result = subprocess.run(["make", "restore-grok-build-cli", "grok-build-cli-check"], cwd=ROOT,
                                 env={**os.environ, "HOME": str(self.home), "DOTFILES": str(ROOT)},
                                 capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

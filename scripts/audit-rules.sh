@@ -14,6 +14,8 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 DOTFILES="${DOTFILES:-$(cd -- "$SCRIPT_DIR/.." && pwd -P)}"
 AGENTS_MD="$DOTFILES/agents/AGENTS.md"
 RULES_DIR="$DOTFILES/agents/rules"
+HOST_TOOLING_RULE="$RULES_DIR/04-host-tooling.md"
+HOST_TOOLING_DIR="$RULES_DIR/host-tooling"
 INIT_SKILL="$DOTFILES/agents/skills/init-rulebook/SKILL.md"
 INIT_EVALS="$DOTFILES/agents/skills/init-rulebook/assets/evals/scenarios.json"
 SKILL_CHECKER="$DOTFILES/scripts/check-skill-installation.py"
@@ -133,8 +135,11 @@ grep -Fq 'Do not preload an **Action-gated** rule' "$AGENTS_MD" \
 grep -Fq 'Re-evaluate task-conditional sections before later requests and action gates before later operations' "$AGENTS_MD" \
     || fail_contract "AGENTS.md must re-evaluate task and action applicability as scope changes"
 
-# The shared loader is an upstream snapshot. Check its complete folder against
-# the current public lock record instead of binding this audit to upstream prose.
+# Verify the whole loader against its upstream lock or an independently pinned
+# first-party refresh hold, instead of binding the audit to loader prose.
+if grep -Eq '[0-9]{2}-[A-Za-z0-9._-]+\.md' "$INIT_SKILL"; then
+    fail_contract "init-rulebook must not contain a static top-level rule inventory"
+fi
 if ! "$PYTHON" - "$DOTFILES" "$SKILL_CHECKER" <<'PY'
 import importlib.util
 import json
@@ -142,6 +147,7 @@ from pathlib import Path
 import sys
 
 root = Path(sys.argv[1])
+sys.path.insert(0, str(Path(sys.argv[2]).parent))
 spec = importlib.util.spec_from_file_location("skill_checker", sys.argv[2])
 module = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(module)
@@ -155,7 +161,7 @@ for error in errors:
 raise SystemExit(1 if errors else 0)
 PY
 then
-    fail_contract "init-rulebook vendored tree must match its locked source snapshot"
+    fail_contract "init-rulebook vendored tree must match its locked source snapshot or approved refresh hold"
 fi
 
 # Keep upstream replay inputs without coupling bootstrap to prompt wording or
@@ -495,6 +501,12 @@ if [ -f "$ATTRIBUTION_RULE" ] && [ -d "$ATTRIBUTION_DIR" ]; then
     # shellcheck disable=SC2016
     grep -Fq 'exactly one trailing ` (#NNN)` with the original PR/MR numeric ID' "$LIFECYCLE_INTEGRATION_RULE" \
         || fail_contract "PR/MR integration subjects must end with the original request ID"
+    grep -Fq 'The request reference occurs exactly once in the complete subject.' "$LIFECYCLE_INTEGRATION_RULE" \
+        || fail_contract "integration subject must contain the request reference exactly once"
+    grep -Fq 'use the normal hosted merge or squash flow' "$LIFECYCLE_INTEGRATION_RULE" \
+        || fail_contract "normal hosted integration must be preferred when permitted"
+    grep -Fq "requires the user's explicit approval" "$LIFECYCLE_INTEGRATION_RULE" \
+        || fail_contract "local squash exceptions require explicit approval"
     grep -Fq 'read its actual subject' "$LIFECYCLE_INTEGRATION_RULE" \
         || fail_contract "merge verification must read the actual integration commit subject"
     grep -Fq 'compare the complete subject exactly with the validated subject' "$LIFECYCLE_INTEGRATION_RULE" \
@@ -588,6 +600,8 @@ HERMES_LEARNING_WORD_MAX=800
 MEMORY_PROCEDURES_WORD_MAX=600
 ENVIRONMENT_MONOLITH_WORDS=382
 ATTRIBUTION_MONOLITH_WORDS=1752
+HOST_TOOLING_PREVIOUS=1422
+INIT_LOADER_PREVIOUS=1684
 INTERFACE_IMPLEMENTATION_PREVIOUS=1202
 INTERFACE_NARROW_REVIEW_PREVIOUS=410
 INTERFACE_COMPLETE_REVIEW_PREVIOUS=1452
@@ -618,6 +632,16 @@ if [ "$always_words" -gt "$ALWAYS_ON_WORD_MAX" ]; then
 fi
 
 check_path_budget "PR title lifecycle" 450 "$LIFECYCLE_RULE" "$LIFECYCLE_TITLE_RULE"
+for reference in browser nimbalyst processes reports; do
+    [ -f "$HOST_TOOLING_DIR/$reference.md" ] \
+        || fail_contract "missing host-tooling reference: $reference"
+    grep -Fq "(host-tooling/$reference.md)" "$HOST_TOOLING_RULE" \
+        || fail_contract "host-tooling dispatcher must link $reference"
+done
+check_path_budget "host tooling with all references" "$((HOST_TOOLING_PREVIOUS - 1))" \
+    "$HOST_TOOLING_RULE" "$HOST_TOOLING_DIR/browser.md" "$HOST_TOOLING_DIR/nimbalyst.md" \
+    "$HOST_TOOLING_DIR/processes.md" "$HOST_TOOLING_DIR/reports.md"
+check_path_budget "startup loader" "$((INIT_LOADER_PREVIOUS - 1))" "$INIT_SKILL"
 
 if [ -f "$ROUTING_RULE" ]; then
     router_words="$(word_count "$ROUTING_RULE")"

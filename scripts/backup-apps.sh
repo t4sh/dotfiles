@@ -196,7 +196,8 @@ info "capturing app preferences into a staged snapshot"
 captured=0
 skipped=0
 iina_captured=0
-while IFS=$'\t' read -r domain label plist _; do
+while IFS= read -r manifest_line || [[ -n "${manifest_line:-}" ]]; do
+  IFS=$'\t' read -r domain label plist _ <<< "$manifest_line"
   case "${domain:-}" in ''|'#'*) continue ;; esac
   # These public manifest rows remain documentation-only pending a separate
   # privacy review; public backup does not capture Services or device domains.
@@ -230,6 +231,16 @@ if (( iina_captured )); then
     die 'IINA Screengrabs folder differs from saved macOS screenshot location; reconcile it before backup'
   ok 'IINA Screengrabs folder matches saved macOS screenshot location'
 fi
+
+# Capture only reviewed editor and canvas preferences from Elyx in public mode.
+elyx_capture_status=0
+python3 "$SOURCE_DOTFILES/scripts/elyx-settings.py" capture --kind editor \
+  --snapshot "$STAGE/apps/elyx/settings.json" || elyx_capture_status=$?
+case "$elyx_capture_status" in
+  0) ok "Elyx editor preferences" ;;
+  3) warn "Elyx preferences unavailable (prior snapshot retained)" ;;
+  *) die "Elyx preferences could not be staged; prior snapshot retained" ;;
+esac
 
 DATO_PRIMARY="$HOME/Library/Containers/com.sindresorhus.Dato/Data/Library/Preferences/com.sindresorhus.Dato.plist"
 if DATO_FORMAT="$(plutil -extract dateTimeFormat raw -o - "$DATO_PRIMARY" 2>/dev/null)"; then

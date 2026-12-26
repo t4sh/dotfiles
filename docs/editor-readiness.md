@@ -7,7 +7,7 @@
 - `make zed-check`: verify managed settings, keymap, declared extension directories
   and selected theme resources after launching Zed. Extra local agent options do
   not mask differences in managed keys. Authentication is checked in the editor.
-- `make cursor-extensions`: install Prettier while retaining the public Cursor
+- `make grok-build-extensions`: install the reviewed extensions while retaining the public Grok Build
   template's built-in theme.
 - `make vscode-extensions`: install and pin Shell Format 7.2.5 through VS Code's
   marketplace. The brew app/base targets run this after the Brewfile installer.
@@ -22,10 +22,7 @@ than inserting an untracked binary into an installed extension.
 Installing the explicit version marks it pinned in VS Code. Revisit the pin only
 after inspecting a newer package and successfully formatting a disposable shell
 file in the actual editor. Brewfile inventory alone cannot prove activation.
-Windows already selects 7.2.5 in `config/windows-extensions.tsv`; Cursor's
-Windows source is the author's checksum-verified VSIX because its catalog did
-not offer that version. Mac Cursor's deliberately smaller set does not include
-Shell Format.
+Windows also selects 7.2.5 in `config/windows-extensions.tsv`. Grok Build uses the checksum-verified VSIX, and includes the declared NGINX formatter.
 
 Zed uses its own language services and formatters; VS Code's Shell Format
 extension does not provide anything to Zed. Its native agent, Inline Assistant,

@@ -15,7 +15,6 @@ CHECK_INTERVAL_S=10   # sysctl reads only; cheap
 SNAPSHOT_COOLDOWN_S=60 # while pressure stays high, at most one snapshot per minute
 SWAP_STEP_MB=2048      # snapshot each time swap grows by this much
 TOP_ROWS=15
-CMDLINE_ROWS=8
 NAME_ROWS=8
 MAX_LOG_KB=10240       # rotate to memwatch.log.1 past 10 MB
 
@@ -61,25 +60,9 @@ swap_mb() {
 
 disk_free_gb() { df -g "$HOME" | awk 'NR == 2 { print $4 }'; }
 
-# Hides values of arguments that look like credentials before they reach the log.
-redact() {
-  awk '{
-    out = ""; hide = 0
-    for (i = 1; i <= NF; i++) {
-      f = $i; low = tolower(f)
-      if (hide) { f = "[redacted]"; hide = 0 }
-      else if (low ~ /(token|secret|passw|apikey|api[-_]key|auth|bearer)/) {
-        if (index(f, "=")) f = substr(f, 1, index(f, "=")) "[redacted]"
-        else if (f ~ /^-/) hide = 1
-      }
-      out = out (i > 1 ? " " : "") f
-    }
-    print out
-  }'
-}
-
 snapshot() {
-  local reason="$1" top_out pid
+  local reason="$1" top_out
+  # macOS top's command field reports the process name without its arguments.
   top_out="$(top -l 1 -o mem -n 400 -stats pid,ppid,mem,cmprs,command 2>/dev/null)"
 
   printf '=== %s  reason: %s  pressure: %s  swap: %s of %s MB  disk free: %s GB\n' \
@@ -109,12 +92,22 @@ snapshot() {
   ' <<< "$top_out" | sort -rn | head -n "$NAME_ROWS" |
     awk -F '\t' '{ printf "    %7d MB  x%-3d %s\n", $1, $2, $3 }'
 
-  echo '  Command lines of the largest processes:'
-  while read -r pid; do
-    [ -n "$pid" ] || continue
-    ps -o pid=,command= -p "$pid" 2>/dev/null | redact | cut -c1-220 | sed 's/^ */    /' || true
-  done <<< "$(awk -v rows="$CMDLINE_ROWS" '/^ *PID +PPID/ { table = 1; next } table && NF >= 5 && ++n <= rows { print $1 }' <<< "$top_out")"
   echo
+}
+
+prepare_logs() {
+  local path
+  umask 077
+  mkdir -p "$(dirname "$LOG")"
+  for path in "$LOG" "$LOG.1" "$LOG.err"; do
+    if [[ -L "$path" || ( -e "$path" && ! -f "$path" ) ]]; then
+      echo "Refusing to use a non-regular memwatch log: $path" >&2
+      return 1
+    fi
+    if [[ -f "$path" ]]; then
+      chmod go-rwx "$path"
+    fi
+  done
 }
 
 rotate_log() {
@@ -124,8 +117,7 @@ rotate_log() {
 
 run_loop() {
   local level last_level=1 now last_snapshot=0 swap logged_swap reason
-  umask 077
-  mkdir -p "$(dirname "$LOG")"
+  prepare_logs
   logged_swap="$(swap_mb used)"
   printf '=== %s  memwatch started; checking every %ss\n' "$(stamp)" "$CHECK_INTERVAL_S" >> "$LOG"
   while :; do
@@ -149,6 +141,13 @@ run_loop() {
   done
 }
 
+xml_text() {
+  # XML parsers normalize a literal carriage return to a newline.
+  printf '%s' "$1" | sed \
+    -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' \
+    -e 's/"/\&quot;/g' -e "s/'/\\&apos;/g" -e $'s/\r/\\&#13;/g'
+}
+
 plist_content() {
   cat <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -160,7 +159,7 @@ plist_content() {
 	<key>ProgramArguments</key>
 	<array>
 		<string>/bin/bash</string>
-		<string>$SCRIPT</string>
+		<string>$(xml_text "$SCRIPT")</string>
 		<string>run</string>
 	</array>
 	<key>RunAtLoad</key>
@@ -168,7 +167,7 @@ plist_content() {
 	<key>KeepAlive</key>
 	<true/>
 	<key>StandardErrorPath</key>
-	<string>$LOG.err</string>
+	<string>$(xml_text "$LOG.err")</string>
 </dict>
 </plist>
 EOF
@@ -191,17 +190,27 @@ agent_unloaded() { ! agent_loaded; }
 agent_running() { [ "$(agent_field state)" = running ]; }
 plist_current() { [ -f "$PLIST" ] && [ "$(cat "$PLIST")" = "$(plist_content)" ]; }
 
-install_agent() {
+install_agent() (
+  prepare_logs
   if plist_current && agent_running; then
     echo "memwatch is already running (pid $(agent_field pid))."
     return 0
   fi
+
+  local staged_plist
+  mkdir -p "$(dirname "$PLIST")"
+  staged_plist="$(mktemp "$PLIST.XXXXXX")"
+  trap 'rm -f -- "$staged_plist"' EXIT
+  plist_content > "$staged_plist"
+  plutil -lint "$staged_plist" >/dev/null
+  # launchd opens stderr before the script can set its own umask.
+  : >> "$LOG.err"
+
   if agent_loaded; then
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
     wait_for agent_unloaded || true
   fi
-  mkdir -p "$(dirname "$PLIST")" "$(dirname "$LOG")"
-  plist_content > "$PLIST"
+  mv -f -- "$staged_plist" "$PLIST"
   launchctl bootstrap "$DOMAIN" "$PLIST"
   # launchd can list the job a moment before its process starts.
   if ! wait_for agent_running; then
@@ -210,7 +219,7 @@ install_agent() {
   fi
   echo "memwatch is running (pid $(agent_field pid)) and starts at every login."
   echo "Log: $LOG"
-}
+)
 
 uninstall_agent() {
   launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
@@ -253,14 +262,18 @@ if [ "$(uname -s)" != Darwin ]; then
   exit 1
 fi
 
-case "${1:-status}" in
+if [ "$#" -gt 1 ]; then
+  usage >&2
+  exit 2
+fi
+
+case "${1-status}" in
   status) show_status ;;
   install) install_agent ;;
   uninstall) uninstall_agent ;;
   check) check_agent ;;
   snapshot)
-    umask 077
-    mkdir -p "$(dirname "$LOG")"
+    prepare_logs
     rotate_log
     snapshot manual | tee -a "$LOG"
     ;;

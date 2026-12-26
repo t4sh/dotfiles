@@ -27,5 +27,6 @@ NODE_BIN="$NVM_DIR/versions/node/$NODE_RESOLVED/bin"
 
 mkdir -p "$HOME/.local/bin"
 ln -sf "$NODE_BIN/node" "$HOME/.local/bin/node-stable"
-ln -sf "$NODE_BIN/npx" "$HOME/.local/bin/npx-stable"
+ln -sf "$NODE_BIN/npx" "$HOME/.local/bin/npx-stable-real"
+ln -sf "$DOTFILES/bin/npx-stable" "$HOME/.local/bin/npx-stable"
 echo "  ✓ node-stable / npx-stable → $NODE_RESOLVED"

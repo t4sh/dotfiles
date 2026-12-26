@@ -199,7 +199,8 @@ fi
 # changing any destination so a nonzero result never means "partially applied."
 MANIFEST_SOURCES=()
 MANIFEST_DESTINATIONS=()
-while IFS=$'\t' read -r src dst; do
+while IFS= read -r line || [[ -n "$line" ]]; do
+    IFS=$'\t' read -r src dst <<< "$line"
     [ -z "${src:-}" ] && continue
     [[ "$src" =~ ^[[:space:]]*# ]] && continue
     MANIFEST_SOURCES+=("$(expand "$src")")

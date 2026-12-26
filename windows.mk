@@ -1,4 +1,4 @@
-.PHONY: help all link packages packages-check brew-check fonts restore-apps backup doctor setup-status verify-bootstrap hooks hooks-check upgrade shims skills skills-audit skills-manifest skills-update rules-audit brewfile-audit ssh-setup test-public-windows-projection test-remediations
+.PHONY: help all link packages packages-check brew-check fonts restore-apps backup doctor doctor-agents setup-status verify-bootstrap hooks hooks-check upgrade shims skills skills-audit skills-manifest skills-update rules-audit brewfile-audit ssh-setup test-public-windows-projection test-remediations
 DOT := "$(CURDIR)/bin/dot.cmd"
 help:
 	@$(DOT) help
@@ -30,6 +30,8 @@ backup:
 	@$(DOT) backup -Apply
 doctor:
 	@$(DOT) doctor
+doctor-agents:
+	@$(DOT) doctor agents
 verify-bootstrap:
 	@$(DOT) doctor -Strict
 hooks:
@@ -68,9 +70,3 @@ MAC_ONLY := macos macos-user macos-dry-run macos-check dock services services-ch
 .PHONY: $(MAC_ONLY)
 $(MAC_ONLY):
 	$(error $@ is macOS-only; use the Windows commands in WINDOWS.md)
-
-.PHONY: restore-hermes hermes-check
-restore-hermes:
-	@$(DOT) hermes -Apply
-hermes-check:
-	@$(DOT) hermes -Check

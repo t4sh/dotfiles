@@ -78,38 +78,8 @@ CONTROL_CENTER_MODULES=(Bluetooth Clock FocusModes Sound WiFi)
 echo "macOS defaults policy: mode=$MODE scope=$([[ $PRIVILEGED -eq 1 ]] && echo full || echo user-only) host=$MACOS_VERSION"
 
 verify_defaults() {
-    local failures=0 actual domain key expected firewall stealth capture
-    local expected_rows
-    expected_rows="$(python3 "$PREFERENCE_HELPER" expected)" || return $?
-    while IFS=$'\t' read -r domain key expected missing_default; do
-        actual="$(command defaults read "$domain" "$key" 2>/dev/null || true)"
-        actual="${actual%\"}"; actual="${actual#\"}"
-        # Control Center visibility is omitted until customized; the helper
-        # supplies the allowlist default in the fourth column for those keys.
-        if [[ -z "$actual" && -n "${missing_default:-}" ]]; then
-            actual="$missing_default"
-        fi
-        if [[ "$actual" == "$expected" ]]; then
-            printf '  ✓ %s %s = %s\n' "$domain" "$key" "$expected"
-        else
-            printf '  ✗ %s %s expected %s, got %s\n' "$domain" "$key" "$expected" "${actual:-<unset>}" >&2
-            failures=$((failures + 1))
-        fi
-    done <<< "$expected_rows"
-    # Finder view/preview choices are daily workspace state. Reset them explicitly
-    # with view-reset; they must not block unrelated preference backups.
-    capture="$(command defaults read com.apple.screencapture location 2>/dev/null || true)"
-    capture="${capture%\"}"; capture="${capture#\"}"
-    # A literal '~/' prefix in the stored value is matched, not expanded.
-    # shellcheck disable=SC2088
-    case "$capture" in '~/'*) capture="$HOME/${capture#\~/}" ;; esac
-    if [[ "$capture" == "$CAPTURE_DIR" ]]; then
-        printf '  ✓ com.apple.screencapture location = %s\n' "$CAPTURE_DIR"
-    else
-        printf '  ✗ com.apple.screencapture location expected %s, got %s\n' \
-            "$CAPTURE_DIR" "${capture:-<unset>}" >&2
-        failures=$((failures + 1))
-    fi
+    local failures=0 firewall stealth
+    python3 "$PREFERENCE_HELPER" check || failures=$((failures + 1))
     if (( PRIVILEGED )) && [[ -x "$APPLICATION_FIREWALL_TOOL" ]]; then
         firewall="$("$APPLICATION_FIREWALL_TOOL" --getglobalstate 2>/dev/null || true)"
         stealth="$("$APPLICATION_FIREWALL_TOOL" --getstealthmode 2>/dev/null || true)"
@@ -284,9 +254,7 @@ FINDER_PLIST=~/Library/Preferences/com.apple.finder.plist
 # Automatic | WhenScrolling | Always
 defaults write NSGlobalDomain AppleShowScrollBars -string "Automatic"
 
-# Appearance — follow the automatic light/dark schedule. AppleInterfaceStyle
-# is the current effective mode (Dark or absent for Light), so it is deliberately
-# neither written nor verified. Accent color remains a manual choice.
+# Default to Auto. The saved overlay restores manual Light or Dark when selected.
 defaults write NSGlobalDomain AppleInterfaceStyleSwitchesAutomatically -bool true
 
 ###############################################################################
@@ -353,8 +321,10 @@ defaults write com.apple.screencapture "include-date" -bool "true"
 # `location-last` preserves Screenshot.app's Options → Save to → Other Location
 # choice, while `target=file` prevents an app/clipboard target from taking over.
 [[ "$MODE" == dry-run ]] || mkdir -p "$CAPTURE_DIR"
-defaults write com.apple.screencapture "location" -string "$CAPTURE_DIR"
-defaults write com.apple.screencapture "location-last" -string "$CAPTURE_DIR"
+if [[ -z "$SAVED_CAPTURE_DIR" ]]; then
+    defaults write com.apple.screencapture "location" -string "$CAPTURE_DIR"
+    defaults write com.apple.screencapture "location-last" -string "$CAPTURE_DIR"
+fi
 defaults write com.apple.screencapture "target" -string "file"
 
 # Choose whether to display a thumbnail after taking a screenshot (default value is "true")

@@ -92,7 +92,7 @@ class SetupStatusTests(unittest.TestCase):
             (root / 'Brewfile').write_text('cask "browser"\ncask "chat"\n')
             (root / 'config/app-groups.tsv').write_text(
                 'Key\tGroup\ncask:browser\tessentials\ncask:chat\tai\n')
-            for name in ('setup_status.py', 'app_groups.py'):
+            for name in ('setup-status.sh', 'setup_status.py', 'app_groups.py'):
                 shutil.copy2(ROOT / 'scripts' / name, root / 'scripts' / name)
             for name in ('brewfile.sh', 'link.sh', 'check-services.sh', 'check-hooks.sh', 'audit-apps-drift.sh'):
                 code = '1' if name in ('link.sh', 'check-hooks.sh') else '0'
@@ -101,14 +101,19 @@ class SetupStatusTests(unittest.TestCase):
             (root / 'scripts/gen-skillsfile.py').write_text('pass\n')
             fakebin = root / 'bin'
             fakebin.mkdir()
+            dot = fakebin / 'dot'
+            shutil.copy2(ROOT / 'bin/dot', dot)
             brew = fakebin / 'brew'
             brew.write_text('#!/bin/sh\nprintf "browser\\n"\n')
             brew.chmod(0o755)
             before = prefs.read_bytes()
-            result = subprocess.run([sys.executable, '-B', str(root / 'scripts/setup_status.py'), '--groups', 'essentials'],
-                                    env=dict(os.environ, HOME=str(home), DOTFILES=str(root),
-                                             PATH=str(fakebin) + os.pathsep + os.environ['PATH']),
-                                    capture_output=True, text=True, timeout=20)
+            def setup_status():
+                return subprocess.run([str(dot), 'setup-status', '--groups', 'essentials'],
+                                      env=dict(os.environ, HOME=str(home), DOTFILES=str(root),
+                                               PATH=str(fakebin) + os.pathsep + os.environ['PATH']),
+                                      capture_output=True, text=True, timeout=20)
+
+            result = setup_status()
             self.assertEqual(result.returncode, 1, result.stderr)
             self.assertIn('PRESENT  essentials', result.stdout)
             self.assertIn('DEFERRED ai', result.stdout)
@@ -117,6 +122,60 @@ class SetupStatusTests(unittest.TestCase):
             self.assertIn('PASS     macOS policy', result.stdout)
             self.assertIn('manual steps are not certified', result.stdout)
             self.assertNotIn('suppressed-private-output', result.stdout + result.stderr)
+            self.assertNotIn('First launch', result.stdout)
+
+            dato = root / 'apps/dato'
+            vault = home / '.secrets/apps'
+            canary = vault / 'canary-mail'
+            for payload in (dato / 'dato.plist', dato / 'display.plist',
+                            vault / 'dato/com.sindresorhus.Dato.plist',
+                            canary / 'preferences/io.canarymail.mac.plist'):
+                payload.parent.mkdir(parents=True, exist_ok=True)
+                payload.write_text('fixture-payload-content')
+            dato_only = setup_status()
+            self.assertIn('First launch', dato_only.stdout)
+            self.assertEqual(dato_only.stdout.count('OPEN ONCE Dato:'), 1)
+            self.assertIn('run make restore-apps and make restore-dato', dato_only.stdout)
+            self.assertNotIn('OPEN ONCE Canary Mail:', dato_only.stdout)
+            self.assertIn('Summary: 3 item(s)', dato_only.stdout)
+
+            (canary / 'realms').mkdir()
+            both = setup_status()
+            self.assertIn('OPEN ONCE Canary Mail: open and quit the app, then run make restore-canary', both.stdout)
+            self.assertIn('OPEN ONCE Dato:', both.stdout)
+            self.assertIn('Summary: 4 item(s)', both.stdout)
+            self.assertNotIn('fixture-payload-content', both.stdout + both.stderr)
+
+            library = home / 'Library'
+            dato_primary = library / 'Containers/com.sindresorhus.Dato/Data/Library/Preferences'
+            dato_primary.mkdir(parents=True)
+            (library / 'Containers/io.canarymail.mac/Data/Library').mkdir(parents=True)
+            shared_dato_only = setup_status()
+            self.assertIn('OPEN ONCE Dato: open and quit the app, then run make restore-apps\n', shared_dato_only.stdout)
+            self.assertNotIn('make restore-dato', shared_dato_only.stdout)
+            self.assertNotIn('OPEN ONCE Canary Mail:', shared_dato_only.stdout)
+
+            (library / 'Group Containers/group.com.sindresorhus.Dato/Library/Preferences').mkdir(parents=True)
+            ready = setup_status()
+            self.assertNotIn('First launch', ready.stdout)
+            self.assertIn('Summary: 2 item(s)', ready.stdout)
+
+            elyx = root / 'apps/elyx/settings.json'
+            elyx.parent.mkdir(parents=True)
+            elyx.write_text('{}')
+            elyx_pending = setup_status()
+            self.assertIn('OPEN ONCE Elyx: open and quit the app, then run make restore-elyx',
+                          elyx_pending.stdout)
+            self.assertIn('Summary: 3 item(s)', elyx_pending.stdout)
+            (library / 'Application Support/Elyx').mkdir(parents=True)
+            self.assertNotIn('First launch', setup_status().stdout)
+
+            # A tracked display snapshot alone can need the primary container.
+            dato_primary.rmdir()
+            (vault / 'dato/com.sindresorhus.Dato.plist').unlink()
+            display_only = setup_status()
+            self.assertIn('OPEN ONCE Dato: open and quit the app, then run make restore-apps\n', display_only.stdout)
+            self.assertNotIn('make restore-dato', display_only.stdout)
             self.assertEqual(prefs.read_bytes(), before)
             self.assertFalse(list((root / 'scripts').glob('__pycache__')))
 

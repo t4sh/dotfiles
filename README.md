@@ -61,8 +61,10 @@ saved preferences. Missing tools and timeouts are reported as unknown; failures
 do not prevent the remaining checks. The report lists next commands and exits
 nonzero when review is needed. Saved-preference checks cover all snapshots,
 including apps outside a partial selection; drift is reported for review and is
-never repaired. App Store/vendor sign-ins, GUI permissions, activation and vault
-recoverability remain manual checks. The status command performs no installs,
+never repaired. The first-launch section identifies Dato, Canary Mail and Elyx
+when their restore targets need an app container. Open and quit the listed app,
+then run the indicated restore command. App Store/vendor sign-ins, GUI
+permissions, activation and vault recoverability remain manual checks. The status command performs no installs,
 restores or sign-in or authentication checks. Temporary inspection
 files may be created and removed by the existing checks.
 
@@ -212,7 +214,7 @@ Add a new symlink: one row in [`symlinks.tsv`](symlinks.tsv). No Stow/dotbot con
 | `make backup-shottr` / `make restore-shottr` | Shottr license prefs vault workflow (restore quits/reopens Shottr) |
 | `make secrets-backup` | Update the encrypted DMG with capacity-based retention and verified snapshots of `~/.secrets/` |
 | `make secrets-backup-portable` | Create a separate immutable recovery DMG |
-| `make secrets-mount` / `make secrets-pass` | Vault mount / local password-copy helper |
+| `make secrets-mount` / `make secrets-pass` | Verified read-only vault browsing / local password-copy helper |
 | `make secrets-restore` / `secrets-restore-apply` | Validate / transactionally restore only `~/.secrets` |
 | `make secrets-health` | Verify the newest mounted snapshot or the closed published image and its age |
 | `make secrets-pass-import` | Import a recovered vault password into the local Keychain |
@@ -251,9 +253,21 @@ dot                    # list scripts
 dot link               # → scripts/link.sh
 dot doctor             # → scripts/doctor.sh
 dot macos defaults     # → macos/defaults.sh
+dot macos prefs-find com.apple.finder NSGlobalDomain
+dot zsh-bench          # measure interactive zsh startup
 ```
 
-[`bin/j`](bin/j) opens a project directory in Cursor/VS Code (or prints the path):
+To discover a macOS preference key, run `dot macos prefs-find DOMAIN [DOMAIN ...]`,
+change one setting in the GUI, and press Return. The command compares named
+domains in memory and reports added, removed, and changed keys. Boolean and
+numeric values appear inline; other values appear by type.
+
+`dot zsh-bench [--runs N]` measures an interactive login zsh in a pseudo-terminal
+through the first prompt and first command output. It reports median, minimum
+and maximum across seven fresh shells by default. Add `--profile` for a separate
+startup function profile ranked by self time.
+
+[`bin/j`](bin/j) opens a project directory in Grok Build/VS Code (or prints the path):
 
 ```bash
 j                      # fzf picker under ~/Projects
@@ -346,14 +360,29 @@ Preference coverage is selective: capture portable, non-secret settings; keep cr
 
 - **App snapshots:** `make restore-apps` restores `apps.tsv` and documented irregular settings; `make apps-drift` checks only faithful snapshots this public projection ships.
 - **Stable backups:** equivalent plist captures retain their previous bytes after both copies are sanitized. Encoding, key order, and volatile bookkeeping do not cause churn; real preference and ordered-list changes still update snapshots. Curated editor and Dock templates remain portable.
+- **macOS preference checks** — `make macos-check` distinguishes missing keys from unreadable values. A local version 2 snapshot can restore unset keys, screenshot destinations and automatic, light or dark appearance. Preview changes first with `make macos-dry-run`. Personal preference capture is excluded.
 - **macOS policy:** `make macos` applies automatic appearance, hot corners, battery percentage, and visibility for Bluetooth, Clock, Focus, Sound, and Wi-Fi; `make macos-check` verifies the managed values.
 - **Dock:** Each `make dock` run imports the full public Dock snapshot and restarts Dock. For tile-only recovery, run `bash macos/dock-dev.sh` to replay the public layout. Where the full snapshot overlaps `macos/defaults.sh`, scripted policy is authoritative.
 - **Keyboard and input sources:** the managed policy includes key repeat, keyboard navigation and Globe-key action; the input-source plist is captured separately. Services preferences have no published snapshot and public backup skips them. Restore restarts the current user's `cfprefsd`, verifies portable managed values, and reports an explicit logout fallback if either step cannot be confirmed.
 - **Text Replacements:** `make backup-text-replacements` writes an importable plist to `~/.secrets/`; see [restore steps](macos/TEXT-REPLACEMENTS.md).
-- **Cursor CLI:** the two attribution flags are restored selectively from [`apps/cursor/cli-config.json`](apps/cursor/cli-config.json) without replacing other CLI settings. Use `make restore-cursor-cli` and `make cursor-cli-check`.
+- **Grok Build CLI:** the two attribution flags are restored selectively from [`apps/cursor/cli-config.json`](apps/cursor/cli-config.json), using the existing compatibility profile. Use `make restore-grok-build-cli` and `make grok-build-cli-check`.
 - **Zed:** one Mac-authored settings/keymap pair is also restore-only on Windows; Windows backup does not capture it.
 - **Tower:** when installed, app restore imports GitHub’s public GPG verification key for web merge signatures.
 - **Manual or vendor-managed:** wallpaper and custom images, display layout, network profiles, volume, Screen Time, notification schedules, and unlisted Control Center modules remain outside the tracked policy.
+
+### Elyx (vendor-installed design editor)
+
+Install [Elyx](https://elyx.design/) from the official macOS download and launch it
+once. Install its matching CLI in the app and check `elyx --version`. Elyx 1.0.1
+requires macOS 26 or newer. For supported headless platforms, follow the
+[CLI instructions](https://elyx.design/docs/ai/elyx-cli).
+
+The upstream `elyx` and `elyx-code` skills use the shared skill lock. The public
+portable `apps/elyx/settings.json` contains only managed editor and canvas
+preferences; `{}` represents defaults. `make backup`, `make restore-elyx` and
+`make apps-drift` manage the editor subset. Sign in and select agent preferences
+inside Elyx; credentials, custom provider configuration, session and workspace
+data stay app-managed.
 
 ### Zed restore on Mac
 
@@ -392,6 +421,27 @@ make skills-engine-check # Read-only Impeccable engine readiness check
 make skills-browser # Install Fluid Functionalism audit dependencies without lifecycle scripts
 make skills-browser-check # Read-only browser dependency loading check
 ```
+
+All skills refresh automatically. The guarded global installer and managed refresh verify shadcn resources, restore Vercel Composition Patterns’ missing `metadata.json` and correct the known Hallmark Codex metadata while preserving the upstream lock. See [refresh policy and recovery](agents/SKILL-INSTALLATION.md#refresh-policy).
+
+[`config/skills-refresh-holds.json`](config/skills-refresh-holds.json) records
+held snapshots with their approved commit and upstream tree hash. A separate
+`patchedFolderHash` pins an explicitly approved local correction. Preserve
+third-party snapshots and reapply only approved held-skill fixes that remain
+necessary. Managed `npx` and
+`npx-stable` launchers filter `npx skills@latest update -g`, including named and
+source-filtered updates; repo-local skills are maintained in their tracked
+trees. Global additions exclude held names. Invoke the skills package directly
+when refreshing; npm shell-call forms cannot enforce holds. Manifest generation
+and the staged hook verify the held snapshots and lock entries. The staged
+hook and `make skills` also verify complete locked skill trees. Both platform
+refresh paths run the full locked-tree check after regenerating manifests and
+before runtime setup. Review any
+manual held replacement, its lock, hold and resource records together; test
+and pin any approved correction separately. When those policies change,
+`dot-backup` includes the associated skill maintenance scripts, tests and
+installation guide in the reviewed backup commit. Run `make shims`
+on Mac or `dot path` on Windows, then open a fresh shell.
 
 On Mac, `make skills-update`, `make all`, and full bootstrap also install and
 verify Impeccable's pinned engine through its checksum-verifying launcher.
@@ -439,6 +489,12 @@ make secrets-pass-import  # import a recovered password on a replacement Mac
 recovered password stays out of process arguments. `make secrets-pass` schedules
 a best-effort clipboard clear after 30 seconds when its pasteboard generation is
 unchanged. Clipboard history and cross-device copies are outside that timer.
+
+`make secrets-mount` verifies sidecars, attaches the expected image read-only
+and opens its mounted volume in Finder. A new persistent vault is published
+with owner-read-only mode `0400` and `0600` sidecars. Downloaded or synced copies
+may change permissions; use the verified browse command instead of opening
+the persistent DMG directly.
 
 The CLI-created Keychain item is local and is not assumed to synchronize through iCloud Keychain. Store and verify a separate recovery copy in an independently synchronized password manager. Before attach, vault scripts detect the selected image at any mountpoint, reuse only the verified expected mount, and never claim an operator-owned alternate attachment. Backups stage through a working copy, retain the published vault on failure, and retain verified snapshots while reserving space for two more and preserving baselines. Portable and legacy backup commands remain available; see [SECRETS.md](SECRETS.md).
 
@@ -521,7 +577,7 @@ convert an intentional backup copy into references.
 **Context7 (Mac):** `~/.secrets/config/env/context7.env` holds the
 `CONTEXT7_API_KEY` reference to `dotfiles/context7/CONTEXT7_API_KEY`. After restoring
 the vault, Keychain items, and app preferences, run `make context7`. It merges the
-local launcher into Cursor's global `~/.cursor/mcp.json`, Zed's
+local launcher into Grok Build's compatible `~/.cursor/mcp.json`, Zed's
 `~/.config/zed/settings.json`, VS Code's default user-profile `mcp.json`, and
 Claude Code's user-scope `mcpServers` in `~/.claude.json`.
 Other settings, servers, comments, and existing VS Code credential-input records
@@ -614,7 +670,7 @@ Every `make` target is safe to re-run. This is load-bearing — bootstrap is mea
 Notable contracts:
 
 - **`make brew-without-mas` / `make brew`** — phased core/apps/node/npm with MAS deferred or optional (npm never lands under Homebrew's transient Node).
-- **`make restore-apps`** — running-app gate derives apps from `apps.tsv` plus irregular settings surfaces, fails closed when process state is unknown, quits managed apps, restores, and reopens what it quit. The hosting editor is never quit; ambiguous Code-family identity skips Cursor/VS Code prefs while continuing. Override with `DOTFILES_RESTORE_FORCE=1`. Same lifecycle for `restore-shottr` / `restore-canary`.
+- **`make restore-apps`** — running-app gate derives apps from `apps.tsv` plus irregular settings surfaces, fails closed when process state is unknown, quits managed apps, restores, and reopens what it quit. The hosting editor is never quit; ambiguous Code-family identity skips Grok Build/VS Code prefs while continuing. Override with `DOTFILES_RESTORE_FORCE=1`. Same lifecycle for `restore-shottr` / `restore-canary`.
 - **`make apps-drift`** — compares live state only with faithful snapshots this public projection ships; intentionally excluded snapshots have no manifest rows, and curated VS Code/Cursor onboarding templates are outside the live-drift contract.
 - **`make link`** — missing `~/.secrets` sources warn and skip (strict mode: `DOTFILES_STRICT_LINK=1`).
 - **`make unlink`** — removes only managed symlinks; it does not automatically restore originals. Review timestamped backups under `~/.dotfiles-backup/`, or `~/.secrets/recovery/link-backups/` for secret-backed consumers, and select what to restore manually.
@@ -695,7 +751,7 @@ This is a personal dotfiles repo published for reference and forking. Issues and
 
 See [WINDOWS.md](WINDOWS.md) for native setup and maintenance, and [SECRETS-WINDOWS.md](SECRETS-WINDOWS.md) for encrypted backups. Windows snapshots are curated onboarding templates: backup and drift commands preserve them rather than importing your live personal settings.
 
-Hermes preference backup is user-owned and excluded from this public repository. See [Hermes preferences](docs/hermes-preferences.md) for restoring settings and disabling Desktop message reactions.
+See [Retired software](docs/retired-software.md) for the retired Hermes integration, excluded apps and Grok Build migration.
 
 Checkout-safe regression fixtures: `make test-public` on macOS; `pwsh -NoProfile -File tests/test_public_windows_maintenance.ps1` on a bootstrapped Windows checkout. Fixtures do not replace fresh-machine or GUI verification.
 

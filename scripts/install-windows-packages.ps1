@@ -36,7 +36,7 @@ function Get-DotfilesPackageFeedbackColor {
     param([Parameter(Mandatory)][string]$Status, [switch]$Failed)
     if ($Failed) { return [ConsoleColor]::Red }
     if ($Status -eq 'Reboot required') { return [ConsoleColor]::Yellow }
-    if ($Status -in @('Already installed','Runtime update delegated to Topgrade','No applicable upgrade')) { return [ConsoleColor]::Blue }
+    if ($Status -in @('Already installed','Runtime update delegated to maintenance runner','No applicable upgrade','Held by WinGet pin')) { return [ConsoleColor]::Blue }
     return [ConsoleColor]::Green
 }
 function Get-DotfilesDeskflowStableVersion {
@@ -71,9 +71,11 @@ function Sync-DotfilesBlockedDeskflow {
     return "Replaced Smart App Control blocked Deskflow $Installed with $Version"
 }
 if ($AllInstalled) {
+    $inventory=Get-DotfilesWindowsInventory -IncludeRetiredStore
+    Assert-DotfilesWinGetRetirementHolds -Inventory $inventory -Root (Split-Path $PSScriptRoot)
     $deskflowStable=Get-DotfilesDeskflowStableVersion
     Set-DotfilesDeskflowStablePin $deskflowStable
-    if ((Get-DotfilesWindowsInventory).ContainsKey('winget:topgrade-rs.topgrade')) { Set-DotfilesTopgradePin }
+    if ($inventory.ContainsKey('winget:topgrade-rs.topgrade')) { Set-DotfilesTopgradePin }
     Invoke-DotfilesNative winget.exe @('upgrade','--all','--accept-source-agreements','--accept-package-agreements','--disable-interactivity') @(0,-1978335189)
     $inventory=Get-DotfilesWindowsInventory
     $installed=Convert-DotfilesInstalledWinGetVersion ([string]$inventory['winget:Deskflow.Deskflow'])
@@ -105,8 +107,8 @@ foreach ($package in $packages) {
             & (Join-Path $PSScriptRoot 'install-windows-glab.ps1') -Apply
             $status='Portable release verified'
         } elseif ($package.Mode -eq 'runtime') {
-            # Runtime upgrades are owned by Topgrade. Bootstrap installs exact manifest names.
-            if ($Upgrade) { $status='Runtime update delegated to Topgrade' }
+            # The maintenance runner owns runtime upgrades. Bootstrap installs exact manifest names.
+            if ($Upgrade) { $status='Runtime update delegated to maintenance runner' }
             elseif ($package.Source -eq 'uv' -and $package.Id -eq 'tldr') { Install-DotfilesTldr }
             elseif ($package.Source -eq 'uv') { Invoke-DotfilesNative uv.exe @('tool','install',$package.Id) }
             else { Invoke-DotfilesNative volta.exe @('install',$package.Id) }
@@ -149,6 +151,8 @@ foreach ($package in $packages) {
             & winget.exe @arguments *> $log
             $code = $LASTEXITCODE
             if ($Upgrade -and $code -eq -1978335189) { $status='No applicable upgrade' }
+            # APPINSTALLER_CLI_ERROR_PACKAGE_IS_PINNED: preserve the operator's hold.
+            elseif ($Upgrade -and $code -eq -1978335128) { $status='Held by WinGet pin' }
             elseif ($code -in @(1641,3010)) { $status='Reboot required'; $failures += $key }
             elseif ($code -ne 0) { throw "WinGet failed (exit $code); log: $log. If elevation is required, rerun this package explicitly in an elevated terminal." }
             else {

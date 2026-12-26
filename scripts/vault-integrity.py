@@ -21,6 +21,17 @@ def digest(path):
     return result.hexdigest()
 
 
+def check_copy(copied, source):
+    """Hash the materialized files against their live, dereferenced sources."""
+    if copied.is_symlink():
+        raise ValueError("snapshot copy contains a symlink")
+    if copied.is_dir() and source.is_dir():
+        for child in copied.iterdir():
+            check_copy(child, source / child.name)
+    elif not (copied.is_file() and source.is_file() and digest(copied) == digest(source)):
+        raise ValueError("snapshot copy differs from source")
+
+
 def inventory(root):
     entries = {}
     for path in sorted(root.rglob("*")):
@@ -158,8 +169,9 @@ def prune_space(root, reserve_bytes, min_keep=2, keep=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["record", "check", "check-all", "prune", "sidecars", "check-image", "image-health", "snapshot-age", "prune-space"])
+    parser.add_argument("command", choices=["record", "check", "check-copy", "check-all", "prune", "sidecars", "check-image", "image-health", "snapshot-age", "prune-space"])
     parser.add_argument("path", type=Path)
+    parser.add_argument("--source", type=Path)
     parser.add_argument("--keep", type=int)
     parser.add_argument("--reserve-bytes", type=int)
     parser.add_argument("--min-keep", type=int, default=2)
@@ -174,6 +186,10 @@ def main():
         check(args.path)
     elif args.command == "check":
         check(args.path)
+    elif args.command == "check-copy":
+        if args.source is None:
+            parser.error("check-copy requires --source")
+        check_copy(args.path, args.source)
     elif args.command == "prune-space":
         if args.reserve_bytes is None:
             raise ValueError("prune-space requires --reserve-bytes")

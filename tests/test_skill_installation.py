@@ -8,6 +8,7 @@ import tempfile
 import unittest
 import subprocess
 import shutil
+import sys
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -103,30 +104,65 @@ echo impeccable-engine 1.2.3
             resource.write_text("expected")
             self.assertEqual([], CHECK.check_resources(root))
 
-    def test_known_hallmark_metadata_warns_without_blocking_skills_check(self):
+    def test_hallmark_correction_requires_the_original_locked_snapshot(self):
+        from skill_holds import HALLMARK_ORIGINAL, HALLMARK_CORRECTED, cli_folder_hash, sync_hallmark
+        self.assertEqual(hashlib.sha256(HALLMARK_ORIGINAL).hexdigest(),
+                         "0bc6fa7d573c926e8d3fe04a5afc8191096e5aa7287598a59b6c7e6321b53298")
+        self.assertEqual(hashlib.sha256(HALLMARK_CORRECTED).hexdigest(),
+                         "d63520f2d9be87a3fc80250f3c87f44494c534acefe739da8fd614fc7c72ac14")
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             skill = root / "agents/skills/hallmark"
             metadata = skill / "agents/openai.yaml"
             metadata.parent.mkdir(parents=True)
-            metadata.write_bytes(b"dependencies: []\n")
-            (skill / "SKILL.md").write_text("fixture")
-            (root / "agents/.skill-lock.json").write_text(
-                '{"skills": {"hallmark": {"skillPath": "skills/hallmark/SKILL.md"}}}'
-            )
-            (root / "config").mkdir()
-            (root / "config/skill-install-resources.json").write_text('{"resources": []}')
-
-            pin = ("hallmark", hashlib.sha256(metadata.read_bytes()).hexdigest())
-            with patch.dict(CHECK.KNOWN_METADATA_WARNINGS, {pin: "fixture"}, clear=True):
-                warnings = []
-                self.assertEqual([], CHECK.check_resources(root, warnings))
-                self.assertEqual(len(warnings), 1)
-                self.assertIn("known pinned metadata issue", warnings[0])
-                metadata.write_text("dependencies: [] # changed upstream\n")
-                self.assertTrue(CHECK.check_resources(root))
-                metadata.write_text("dependencies: {tools: []}\n")
-                self.assertEqual(([], []), CHECK.check_optional_metadata(root, ["hallmark"]))
+            source = skill / "SKILL.md"
+            source.write_bytes(b"fixture")
+            metadata.write_bytes(HALLMARK_ORIGINAL)
+            entry = {"source": "Nutlope/hallmark", "sourceType": "github",
+                     "skillPath": "skills/hallmark/SKILL.md", "commit": "a" * 40}
+            lock = {"skills": {"hallmark": entry}}
+            upstream = CHECK.git_tree_hash(skill)
+            cli_hash = cli_folder_hash({"SKILL.md": b"fixture", "agents/openai.yaml": HALLMARK_ORIGINAL})
+            for digest in (upstream, cli_hash):
+                with self.subTest(digest=digest):
+                    entry["skillFolderHash"] = digest
+                    metadata.write_bytes(HALLMARK_ORIGINAL)
+                    self.assertIn("compatibility patch", CHECK.check_locked_snapshots(root, lock)[0])
+                    self.assertEqual(metadata.read_bytes(), HALLMARK_ORIGINAL)
+                    sync_hallmark(root, entry, check=False)
+                    self.assertEqual(metadata.read_bytes(), HALLMARK_CORRECTED)
+                    self.assertEqual([], CHECK.check_locked_snapshots(root, lock))
+                    self.assertEqual([], CHECK.check_optional_metadata(root, ["hallmark"]))
+                    self.assertEqual(entry["skillFolderHash"], digest)
+                    stamp = metadata.stat().st_mtime_ns
+                    sync_hallmark(root, entry, check=False)
+                    self.assertEqual(metadata.stat().st_mtime_ns, stamp)
+                    metadata.write_bytes(HALLMARK_CORRECTED + b"# unexpected\n")
+                    with self.assertRaisesRegex(ValueError, "locked tree"):
+                        sync_hallmark(root, entry, check=False)
+                    metadata.write_bytes(HALLMARK_CORRECTED)
+                    source.write_bytes(b"local edit")
+                    self.assertTrue(CHECK.check_locked_snapshots(root, lock))
+                    metadata.write_bytes(HALLMARK_ORIGINAL)
+                    with self.assertRaisesRegex(ValueError, "locked tree"):
+                        sync_hallmark(root, entry, check=False)
+                    self.assertEqual(metadata.read_bytes(), HALLMARK_ORIGINAL)
+                    source.write_bytes(b"fixture")
+            for field, value in (("source", "other/hallmark"), ("skillPath", "other/SKILL.md"),
+                                 ("commit", "main")):
+                with patch.dict(entry, {field: value}), self.assertRaises(ValueError):
+                    sync_hallmark(root, entry, check=False)
+            for published in (HALLMARK_CORRECTED, b"interface: {default_prompt: Upstream}\n",
+                              b"dependencies: [] # changed upstream\n"):
+                metadata.write_bytes(published)
+                entry["skillFolderHash"] = CHECK.git_tree_hash(skill)
+                if published.startswith(b"dependencies"):
+                    with self.assertRaisesRegex(ValueError, "dependencies"):
+                        sync_hallmark(root, entry, check=False)
+                else:
+                    sync_hallmark(root, entry, check=False)
+                    self.assertEqual([], CHECK.check_locked_snapshots(root, lock))
+                self.assertEqual(metadata.read_bytes(), published)
 
     def test_new_invalid_codex_metadata_fails_with_actionable_schema_error(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -137,8 +173,7 @@ echo impeccable-engine 1.2.3
                 "interface:\n  display_name: Example\n  default_prompts:\n    - prompt\n\ndependencies: []\n"
             )
 
-            errors, warnings = CHECK.check_optional_metadata(root, ["example"])
-            self.assertEqual([], warnings)
+            errors = CHECK.check_optional_metadata(root, ["example"])
             self.assertEqual(2, len(errors))
             self.assertTrue(any("default_prompt" in error for error in errors))
             self.assertTrue(any("dependencies` must be a mapping/object" in error for error in errors))
@@ -151,8 +186,7 @@ echo impeccable-engine 1.2.3
             ):
                 with self.subTest(document=document):
                     (skill / "openai.yaml").write_text(document)
-                    errors, warnings = CHECK.check_optional_metadata(root, ["example"])
-                    self.assertFalse(warnings)
+                    errors = CHECK.check_optional_metadata(root, ["example"])
                     self.assertIn(issue, errors[0])
 
     def test_codex_metadata_accepts_nested_tools_list_with_yaml_comments_and_indentation(self):
@@ -169,7 +203,7 @@ echo impeccable-engine 1.2.3
                 "     transport: stdio\n     url: https://example.test\n"
             )
 
-            self.assertEqual(([], []), CHECK.check_optional_metadata(root, ["example"]))
+            self.assertEqual([], CHECK.check_optional_metadata(root, ["example"]))
 
     def test_codex_metadata_rejects_non_string_tool_fields_and_interface_urls(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -197,8 +231,7 @@ echo impeccable-engine 1.2.3
             for document, field in invalid_documents:
                 with self.subTest(field=field, document=document):
                     metadata.write_text(document)
-                    errors, warnings = CHECK.check_optional_metadata(root, ["example"])
-                    self.assertEqual([], warnings)
+                    errors = CHECK.check_optional_metadata(root, ["example"])
                     self.assertTrue(any(field in error for error in errors), errors)
 
     def test_init_rulebook_vendored_tree_matches_its_locked_source_hash(self):
@@ -209,6 +242,15 @@ echo impeccable-engine 1.2.3
             lock = json.loads((ROOT / "agents/.skill-lock.json").read_text())
             (root / "agents").mkdir(exist_ok=True)
             (root / "agents/.skill-lock.json").write_text(json.dumps(lock))
+            holds = json.loads((ROOT / "config/skills-refresh-holds.json").read_text())
+            if "init-rulebook" in holds:
+                (root / "config").mkdir()
+                pin = root / "config/skills-refresh-holds.json"
+                pin.write_text(json.dumps({"init-rulebook": holds["init-rulebook"]}))
+                if "patchedFolderHash" in holds["init-rulebook"]:
+                    pin.unlink()
+                    self.assertTrue(CHECK.check_init_rulebook_snapshot(root, lock))
+                    pin.write_text(json.dumps({"init-rulebook": holds["init-rulebook"]}))
 
             self.assertEqual([], CHECK.check_init_rulebook_snapshot(root, lock))
             # Browsing the folder in Finder must not look like a local patch.
@@ -242,6 +284,221 @@ echo impeccable-engine 1.2.3
             (root / "config/skill-install-resources.json").write_text('{"resources": []}')
 
             self.assertEqual(CHECK.check_resources(root), ["agents/skills/broken: broken symlink"])
+
+    @unittest.skipUnless(shutil.which("git"), "the index fixture needs Git")
+    def test_ignored_file_in_a_locked_skill_fails_until_tracked(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "agents/skills/gated"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_text("gated\n")
+            (root / ".gitignore").write_text("agents/skills/gated/\nagents/skills/synced/\n")
+            git = ["git", "-C", str(root)]
+            subprocess.run([*git, "init", "-q"], check=True)
+            subprocess.run([*git, "add", "-f", ".gitignore", "agents/skills/gated/SKILL.md"], check=True)
+            self.assertEqual([], CHECK.check_ignored_skill_files(root, {"gated"}))
+
+            # A refresh adds a file that the ignore rule keeps out of `git status`.
+            recipe = skill / "recipes/new.md"
+            recipe.parent.mkdir()
+            recipe.write_text("new upstream recipe\n")
+            # Caches, Finder metadata and unlocked folders are not snapshot content.
+            (skill / "scripts/node_modules/pkg").mkdir(parents=True)
+            (skill / "scripts/node_modules/pkg/index.js").write_text("module.exports = {}\n")
+            (skill / "scripts/helper.pyc").write_bytes(b"bytecode")
+            (skill / ".DS_Store").write_bytes(b"finder view state")
+            (root / "agents/skills/synced/account").mkdir(parents=True)
+            (root / "agents/skills/synced/account/SKILL.md").write_text("account cache\n")
+
+            errors = CHECK.check_ignored_skill_files(root, {"gated"})
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn("agents/skills/gated/recipes/new.md", errors[0])
+            self.assertIn("git add -f", errors[0])
+
+            subprocess.run([*git, "add", "-f", str(recipe)], check=True)
+            self.assertEqual([], CHECK.check_ignored_skill_files(root, {"gated"}))
+
+    def test_ignored_file_check_skips_roots_outside_a_git_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "agents/skills/example").mkdir(parents=True)
+            (root / "agents/skills/example/SKILL.md").write_text("example\n")
+            self.assertEqual([], CHECK.check_ignored_skill_files(root, {"example"}))
+
+    def test_ignored_file_check_fails_closed_in_a_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".git").mkdir()
+            for failure in (OSError("Git unavailable"), subprocess.TimeoutExpired("git", 10)):
+                with patch.object(CHECK.subprocess, "run", side_effect=failure):
+                    self.assertIn("Could not inspect", CHECK.check_ignored_skill_files(root, {"example"})[0])
+            with patch.object(CHECK.subprocess, "run", return_value=subprocess.CompletedProcess([], 128)):
+                self.assertIn("exit 128", CHECK.check_ignored_skill_files(root, {"example"})[0])
+
+    @unittest.skipUnless(shutil.which("git"), "the staged snapshot fixture needs Git")
+    def test_locked_tree_detects_missing_files_in_a_staged_export_and_fresh_checkout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            skill = root / "agents/skills/gated"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_bytes(b"gated\n")
+            recipe = skill / "recipe.md"
+            recipe.write_bytes(b"recipe\n")
+            lock = {"skills": {"gated": {"skillFolderHash": CHECK.git_tree_hash(skill)}}}
+            (root / "agents/.skill-lock.json").write_text(json.dumps(lock))
+            (root / "config").mkdir()
+            (root / "config/skill-install-resources.json").write_text('{"resources": []}')
+            git = ["git", "-C", str(root)]
+            subprocess.run([*git, "init", "-q"], check=True)
+            subprocess.run([*git, "add", "agents/.skill-lock.json", "config", str(skill / "SKILL.md")], check=True)
+            self.assertEqual([], CHECK.check_resources(root))
+            export = Path(tmp) / "candidate"
+            export.mkdir()
+            subprocess.run([*git, "checkout-index", "--all", f"--prefix={export.as_posix()}/"], check=True)
+            # Keep Git's staged-export overrides in the child process. On Windows,
+            # restoring patch.dict(os.environ) can discard inherited empty values
+            # such as GIT_CONFIG_VALUE_0 and break later Git invocations.
+            env = dict(os.environ, GIT_DIR=str(root / ".git"), GIT_WORK_TREE=str(export))
+            command = [sys.executable, str(ROOT / "scripts/check-skill-installation.py"),
+                       "--root", str(export), "--locked-trees-only"]
+            result = subprocess.run(command, env=env, text=True, capture_output=True)
+            self.assertEqual(1, result.returncode, result.stdout + result.stderr)
+            self.assertIn("source tree differs", result.stderr)
+            # A new checkout can have the same incomplete tree without ignored files.
+            recipe.unlink()
+            self.assertIn("source tree differs", CHECK.check_resources(root)[0])
+            recipe.write_bytes(b"recipe\n")
+            subprocess.run([*git, "add", str(recipe)], check=True)
+            self.assertEqual([], CHECK.check_resources(root))
+            subprocess.run([*git, "checkout-index", "--all", "--force",
+                            f"--prefix={export.as_posix()}/"], check=True)
+            result = subprocess.run(command, env=env, text=True, capture_output=True)
+            self.assertEqual(0, result.returncode, result.stdout + result.stderr)
+
+    @unittest.skipIf(os.name == "nt", "Mac refresh target uses the POSIX Makefile")
+    @unittest.skipUnless(shutil.which("make") and shutil.which("git"), "refresh fixture needs Make and Git")
+    def test_mac_refresh_rejects_an_incomplete_locked_skill_before_runtime_setup(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            for relative in ("Makefile", "scripts/gen-skillsfile.py", "scripts/skill_lock_names.py",
+                             "scripts/skill_holds.py", "scripts/check-skill-installation.py",
+                             "scripts/audit-skill-licenses.sh", "agents/compareskills.py"):
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(ROOT / relative, target)
+            # Exercise the actual refresh recipe without a network installer or
+            # runtime downloads. The markers prove those stages stay gated.
+            with (root / "Makefile").open("a", encoding="utf-8") as makefile:
+                makefile.write("\nskills-engine:\n\t@touch engine-attempted\n"
+                               "skills-browser:\n\t@touch browser-attempted\n")
+            skill = root / "agents/skills/example"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_bytes(b"example\n")
+            reference = skill / "reference.md"
+            reference.write_bytes(b"pinned reference\n")
+            (skill / "LICENSE").write_bytes(b"MIT License\nSynthetic test fixture\n")
+            (root / ".gitignore").write_bytes(b"")
+            (root / "config").mkdir()
+            (root / "config/skills-refresh-holds.json").write_bytes(b"{}\n")
+            lock = {"version": 4, "skills": {"example": {
+                "sourceType": "github", "source": "fixture/repo", "skillPath": "example/SKILL.md",
+                "commit": "a" * 40, "skillFolderHash": CHECK.git_tree_hash(skill),
+            }}}
+            (root / "agents/.skill-lock.json").write_text(json.dumps(lock), encoding="utf-8")
+            env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+            for name in ("MAKEFLAGS", "MFLAGS", "MAKEOVERRIDES"):
+                env.pop(name, None)
+            env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1", PYTHONDONTWRITEBYTECODE="1")
+            subprocess.run(["git", "init", "-q"], cwd=root, env=env, check=True)
+            subprocess.run(["git", "add", "agents/skills/example"], cwd=root, env=env, check=True)
+            (root / "Skillsfile").write_bytes(b"rm agents/skills/example/reference.md\n")
+            result = subprocess.run(["make", "skills-update"], cwd=root, env=env,
+                                    text=True, capture_output=True, timeout=30)
+            self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertIn("source tree differs", result.stderr)
+            self.assertFalse((root / "engine-attempted").exists())
+            self.assertFalse((root / "browser-attempted").exists())
+
+            reference.write_bytes(b"pinned reference\n")
+            (root / "Skillsfile").write_bytes(b":\n")
+            result = subprocess.run(["make", "skills-update"], cwd=root, env=env,
+                                    text=True, capture_output=True, timeout=30)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertTrue((root / "engine-attempted").exists())
+            self.assertTrue((root / "browser-attempted").exists())
+
+    @unittest.skipUnless(shutil.which("git"), "Git attributes fixture")
+    def test_locked_tree_accepts_git_normalized_text_but_preserves_binary_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "agents/skills/example"
+            skill.mkdir(parents=True)
+            (skill / "SKILL.md").write_bytes(b"example\n")
+            (skill / "data.bin").write_bytes(b"binary\r\n")
+            lock = {"skills": {"example": {"skillFolderHash": CHECK.git_tree_hash(skill)}}}
+            subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+            (root / ".gitattributes").write_text("* text=auto eol=lf\n*.bin -text\n")
+            (skill / "SKILL.md").write_bytes(b"example\r\n")
+            self.assertEqual([], CHECK.check_locked_snapshots(root, lock))
+            (skill / "data.bin").write_bytes(b"binary\n")
+            self.assertIn("source tree differs", CHECK.check_locked_snapshots(root, lock)[0])
+
+    @unittest.skipUnless(shutil.which("git"), "Git attributes fixture")
+    def test_shadcn_sync_and_checks_use_portable_resource_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            folder = root / "agents/skills/shadcn"
+            folder.mkdir(parents=True)
+            (root / "config").mkdir()
+            subprocess.run(["git", "-C", str(root), "init", "-q"], check=True)
+            (root / ".gitattributes").write_bytes(b"* text=auto eol=lf\n*.bin -text\n")
+            files = {"SKILL.md": b"updated\n", "notes/data.bin": b"\0bin\r\n"}
+            (folder / "notes").mkdir()
+            rows = []
+            for name, content in files.items():
+                (folder / name).write_bytes(content)
+                rows.append({"source": "shadcn-ui/ui", "sourcePath": "skills/shadcn/" + name,
+                             "path": "agents/skills/shadcn/" + name, "commit": "d" * 40,
+                             "sha256": hashlib.sha256(content).hexdigest()})
+            manifest = root / "config/skill-install-resources.json"
+            manifest.write_text(json.dumps({"version": 1, "resources": rows}))
+            original = manifest.read_bytes()
+            tree = CHECK.git_tree_hash(folder)
+            source = folder / "SKILL.md"
+            source.write_bytes(b"updated\r\n")
+            for digest in (tree, "f1cc65c505d38233d429e13156b5b411e189bd78c50279c6df2d29b0952c9215"):
+                with self.subTest(digest=digest):
+                    lock = {"skills": {"shadcn": {
+                        "sourceType": "github", "source": "shadcn-ui/ui",
+                        "skillPath": "skills/shadcn/SKILL.md", "commit": "d" * 40,
+                        "skillFolderHash": digest}}}
+                    (root / "agents/.skill-lock.json").write_text(json.dumps(lock))
+                    self.assertEqual([], CHECK.check_locked_snapshots(root, lock))
+                    self.assertEqual([], CHECK.check_resources(root))
+                    self.assertEqual(original, manifest.read_bytes())
+                    source.write_bytes(b"changed\r\n")
+                    self.assertTrue(CHECK.check_locked_snapshots(root, lock))
+                    source.write_bytes(b"updated\r\n")
+            self.assertEqual(source.read_bytes(), b"updated\r\n")
+            rows[0]["sha256"] = "0" * 64
+            manifest.write_text(json.dumps({"version": 1, "resources": rows}))
+            self.assertEqual([], CHECK.check_locked_snapshots(root, lock))
+            self.assertIn("stale resource", CHECK.check_resources(root)[0])
+            (root / ".gitattributes").write_bytes(b"* text=auto eol=lf\n*.md -text\n")
+            self.assertIn("SKILL.md", CHECK.check_locked_snapshots(root, lock)[0])
+
+    @unittest.skipUnless(shutil.which("git"), "Git mode fixture")
+    def test_git_index_modes_preserve_paths_with_spaces_and_non_ascii_characters(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            skill = root / "agents/skills/example"
+            skill.mkdir(parents=True)
+            helper = skill / "café helper.sh"
+            helper.write_bytes(b"#!/bin/sh\n")
+            git = ["git", "-C", str(root)]
+            subprocess.run([*git, "init", "-q"], check=True)
+            subprocess.run([*git, "add", "--chmod=+x", str(helper)], check=True)
+            self.assertEqual({helper.name: b"100755"}, CHECK.git_index_modes(root, skill, strict=True))
 
     @unittest.skipIf(os.name == "nt", "shell fixture exercises the Mac/Linux binary cache")
     def test_engine_missing_wrong_version_and_ready(self):
@@ -291,7 +548,7 @@ echo impeccable-engine 1.2.3
             npm_dir = home / "npm/bin"
             npm_dir.mkdir(parents=True)
             (npm_dir / "npx-cli.js").write_text("")
-            (shims / "npx-stable").symlink_to(npm_dir / "npx-cli.js")
+            (shims / "npx-stable-real").symlink_to(npm_dir / "npx-cli.js")
             npm = npm_dir / "npm-cli.js"
             npm.write_text('''
 const fs = require('node:fs');
@@ -313,6 +570,16 @@ fs.writeFileSync(path.join(target, 'index.js'), 'exports.chromium = { launch() {
                 self.assertFalse((scripts / "package-lock.json").exists())
                 (scripts / "node_modules/playwright-core/index.js").write_text("throw new Error('broken installation')")
                 self.assertIn("cannot load", CHECK.check_browser_dependency(root)[0])
+                self.assertEqual([], CHECK.install_browser_dependency(root))
+                # A previously linked checkout can still use the pinned raw
+                # runtime before make shims installs the new launcher.
+                (shims / "npx-stable-real").unlink()
+                (npm_dir / "node").symlink_to(node.resolve())
+                (npm_dir / "npx").symlink_to(npm_dir / "npx-cli.js")
+                (shims / "node-stable").unlink()
+                (shims / "node-stable").symlink_to(npm_dir / "node")
+                (shims / "npx-stable").symlink_to(npm_dir / "npx")
+                (scripts / "node_modules/playwright-core/index.js").write_text("throw new Error('broken installation')")
                 self.assertEqual([], CHECK.install_browser_dependency(root))
                 npm.write_text("process.stderr.write('INSTALL_FAILED'); process.exit(19)")
                 self.assertIn("exit 19", CHECK.install_browser_dependency(root)[0])
@@ -343,6 +610,32 @@ fs.writeFileSync(path.join(target, 'index.js'), 'exports.chromium = { launch() {
                     )
                     self.assertNotEqual(result.returncode, 0)
                     self.assertIn("PROJECT_PLAYWRIGHT_LOADED", result.stderr)
+
+    def test_screenshot_helpers_keep_local_origin_allowlist(self):
+        node = Path.home() / ".local/bin/node-stable"
+        if not node.exists():
+            found = shutil.which("node")
+            if not found:
+                self.skipTest("Node is unavailable")
+            node = Path(found)
+        guard = ROOT / "agents/skills/localhost-screenshots/assets/scripts/local-guard.js"
+        urls = {
+            "http://localhost:3000": True,
+            "http://127.0.0.1:5173": True,
+            "http://[::1]:3000": True,
+            "https://app.localhost": True,
+            "https://app.test": False,
+            "https://app.localhost.example.com": False,
+            "https://example.com": False,
+        }
+        result = subprocess.run(
+            [str(node), "-e", "const {isLocalUrl}=require(process.argv[1]); "
+             "console.log(JSON.stringify(Object.fromEntries(JSON.parse(process.argv[2])"
+             ".map(url => [url, isLocalUrl(url)]))));", str(guard), json.dumps(list(urls))],
+            capture_output=True, text=True, timeout=10,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout), urls)
 
 
 if __name__ == "__main__":

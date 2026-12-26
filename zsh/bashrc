@@ -1,3 +1,4 @@
 
 export PATH="$PATH:$HOME/.local/bin"
+[ ! -x "$HOME/.dotfiles/bin/npx-guard" ] || . "$HOME/.dotfiles/scripts/lib/npx-guard.sh"
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"

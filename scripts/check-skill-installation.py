@@ -16,71 +16,104 @@ import subprocess
 import sys
 
 
-# This exact upstream file remains installed until a corrected release is available.
-KNOWN_METADATA_WARNINGS = {
-    ("hallmark", "0bc6fa7d573c926e8d3fe04a5afc8191096e5aa7287598a59b6c7e6321b53298"):
-        "upstream uses unsupported `default_prompts` and list-shaped `dependencies`; track https://github.com/Nutlope/hallmark/pull/149",
-}
+# Shared Git tree verification is also used for the refresh holds.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_holds import (
+    CACHE_NAMES, CACHE_SUFFIXES, FINDER_METADATA, git_checkout, git_file_oid,
+    git_tree_hash, git_index_modes, load_holds, RESOURCE_SOURCES, VERCEL,
+    resource_files, cli_folder_hash, sync_resources, HALLMARK, sync_hallmark, metadata_issues,
+)
+from skill_lock_names import installed_name
 
 
-# Finder writes this into any folder it displays. It is ignored by Git, so it is
-# never part of a source snapshot.
-FINDER_METADATA = ".DS_Store"
-# Git records no entry for a directory that holds no files.
-EMPTY_TREE = hashlib.sha1(b"tree 0\0").hexdigest()
+def check_ignored_skill_files(root, names):
+    """Report files of locked skills that Git ignores and does not track.
 
-
-def git_tree_hash(path, modes=None, prefix=""):
-    """Return the Git tree object hash for a directory, without touching Git state."""
-    modes = modes or {}
-    entries = []
-    for child in path.iterdir():
-        if child.name == FINDER_METADATA and child.is_file() and not child.is_symlink():
-            continue
-        relative = f"{prefix}/{child.name}" if prefix else child.name
-        if child.is_symlink():
-            mode = b"120000"
-            contents = os.fsencode(os.readlink(child))
-            oid = hashlib.sha1(b"blob " + str(len(contents)).encode() + b"\0" + contents).digest()
-        elif child.is_dir():
-            subtree = git_tree_hash(child, modes, relative)
-            if subtree == EMPTY_TREE:
-                continue
-            mode = b"40000"
-            oid = bytes.fromhex(subtree)
-        else:
-            mode = modes.get(relative)
-            if mode is None:
-                mode = b"100755" if child.stat().st_mode & 0o111 else b"100644"
-            contents = child.read_bytes()
-            oid = hashlib.sha1(b"blob " + str(len(contents)).encode() + b"\0" + contents).digest()
-        name = os.fsencode(child.name)
-        sort_name = name + (b"/" if mode == b"40000" else b"")
-        entries.append((sort_name, mode + b" " + name + b"\0" + oid))
-    body = b"".join(raw for _, raw in sorted(entries, key=lambda entry: entry[0]))
-    return hashlib.sha1(b"tree " + str(len(body)).encode() + b"\0" + body).hexdigest()
-
-
-def git_index_modes(root, path):
-    """Read tracked modes when available so Windows file-mode bits are ignored."""
+    Gated skill directories are ignored and force-added. A refresh that adds a
+    file there never appears in `git status`, so the committed snapshot would
+    fall behind its lock while the installed copy still verifies.
+    """
+    prefix = "agents/skills"
+    if not git_checkout(root):
+        return []
     try:
-        prefix = path.relative_to(root).as_posix()
         result = subprocess.run(
-            ["git", "-C", str(root), "ls-files", "-s", "--", prefix],
-            capture_output=True, text=True, timeout=10,
+            ["git", "-C", str(root), "ls-files", "-z", "--others", "--ignored",
+             "--exclude-standard", "--", prefix],
+            capture_output=True, timeout=10,
         )
-    except (OSError, subprocess.TimeoutExpired, ValueError):
-        return {}
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return [f"Could not inspect ignored locked skill files with Git: {error}"]
     if result.returncode:
-        return {}
-    modes = {}
-    for line in result.stdout.splitlines():
-        match = re.match(r"^(100644|100755|120000) [0-9a-f]+ [0-3]\t(.+)$", line)
-        if match:
-            tracked_path = match.group(2).replace("\\", "/")
-            relative = tracked_path[len(prefix.rstrip("/")) + 1:]
-            modes[relative] = match.group(1).encode()
-    return modes
+        return [f"Could not inspect ignored locked skill files with Git (exit {result.returncode})"]
+    errors = []
+    for raw_path in filter(None, result.stdout.split(b"\0")):
+        path = os.fsdecode(raw_path)
+        parts = Path(path).relative_to(prefix).parts
+        if len(parts) < 2 or parts[0] not in names:
+            continue
+        if (parts[-1] == FINDER_METADATA or Path(parts[-1]).suffix in CACHE_SUFFIXES
+                or CACHE_NAMES.intersection(parts)):
+            continue
+        errors.append(
+            f"{path}: Git ignores this file inside a locked skill and does not track it; "
+            "track it with `git add -f` or remove it"
+        )
+    return errors
+
+
+def check_locked_snapshots(root, lock, *, include_resources=False):
+    """Check complete installed trees, including files absent from a checkout."""
+    skills = root / "agents/skills"
+    holds_path = root / "config/skills-refresh-holds.json"
+    holds = {}
+    if holds_path.is_file():
+        load_holds(root, lock["skills"], verify_trees=False)
+        holds = json.loads(holds_path.read_text(encoding="utf-8"))
+    in_checkout = git_checkout(root)
+
+    errors = []
+    for name, entry in lock["skills"].items():
+        expected = holds.get(name, {}).get("patchedFolderHash", entry.get("skillFolderHash"))
+        if name == HALLMARK or name in RESOURCE_SOURCES:
+            try:
+                if name == HALLMARK:
+                    sync_hallmark(root, entry, check=True)
+                elif include_resources or name == VERCEL:
+                    sync_resources(root, lock["skills"], name, check=True)
+                else:
+                    tree, files = resource_files(root, name, entry)
+                    if (cli_folder_hash(files) if len(expected) == 64 else tree) != expected:
+                        errors.append(f"{name}: installed files or modes differ from the locked tree")
+            except (OSError, ValueError, KeyError, TypeError) as error:
+                errors.append(str(error))
+            if name not in holds:
+                continue
+        if expected is None:  # Legacy records may not have an upstream tree pin.
+            continue
+        if not isinstance(expected, str) or not re.fullmatch(r"[0-9a-f]{40}", expected):
+            errors.append(f"{name}: invalid locked Git tree hash")
+            continue
+        folder = skills / installed_name(name, skills)
+        if folder.parent != skills or folder.is_symlink() or not (folder / "SKILL.md").is_file():
+            errors.append(f"{name}: locked source snapshot is missing or linked")
+            continue
+        try:
+            modes = git_index_modes(root, folder, strict=True) if os.name == "nt" and in_checkout else {}
+        except (OSError, subprocess.SubprocessError, ValueError) as error:
+            errors.append(f"{name}: could not verify Git file modes: {error}")
+            continue
+        actual = git_tree_hash(folder, modes, ignore_caches=True)
+        if actual != expected and in_checkout:
+            try:
+                actual = git_tree_hash(folder, modes, ignore_caches=True,
+                                       file_oid=lambda path, data, mode: git_file_oid(root, path, data))
+            except (OSError, subprocess.SubprocessError, ValueError) as error:
+                errors.append(f"{name}: could not verify Git-normalized snapshot: {error}")
+                continue
+        if actual != expected:
+            errors.append(f"{name}: source tree differs from the locked snapshot or approved hold; restore all pinned files")
+    return errors
 
 
 def check_init_rulebook_snapshot(root, lock):
@@ -91,99 +124,56 @@ def check_init_rulebook_snapshot(root, lock):
     if not entry.get("skillPath", "").endswith("/SKILL.md"):
         return ["init-rulebook: lock skillPath must identify a SKILL.md"]
     skill_dir = root / "agents/skills/init-rulebook"
-    if not (skill_dir / "SKILL.md").is_file():
+    if skill_dir.is_symlink() or not (skill_dir / "SKILL.md").is_file():
         return errors + ["init-rulebook: locked source snapshot is missing"]
     expected = entry.get("skillFolderHash", "")
     if not re.fullmatch(r"[0-9a-f]{40}", expected):
         return errors + ["init-rulebook: lock does not contain a valid Git tree hash"]
+    holds_path = root / "config/skills-refresh-holds.json"
+    if holds_path.is_file():
+        try:
+            # Verify independent hold provenance before accepting an explicitly
+            # pinned local correction to the first-party loader.
+            load_holds(root, lock["skills"], verify_trees=False)
+            hold = json.loads(holds_path.read_text(encoding="utf-8")).get("init-rulebook", {})
+            expected = hold.get("patchedFolderHash", expected)
+        except (OSError, ValueError, KeyError) as error:
+            return errors + [f"init-rulebook: invalid refresh hold: {error}"]
     modes = git_index_modes(root, skill_dir) if os.name == "nt" else {}
     actual = git_tree_hash(skill_dir, modes)
     if actual != expected:
-        errors.append("init-rulebook: vendored tree differs from the locked source snapshot")
-    return errors
-
-
-def metadata_shape_issues(metadata):
-    if not isinstance(metadata, dict):
-        return ["Codex metadata must be a mapping"]
-    errors = []
-    for section in ("interface", "dependencies", "policy"):
-        if metadata.get(section) is not None and not isinstance(metadata[section], dict):
-            errors.append(f"`{section}` must be a mapping/object")
-    interface = metadata.get("interface")
-    if isinstance(interface, dict):
-        if "default_prompts" in interface:
-            errors.append("unsupported `interface.default_prompts`; use `interface.default_prompt`")
-        for field in ("display_name", "short_description", "default_prompt", "brand_color",
-                      "icon_small", "icon_large", "icon_small_url", "icon_large_url"):
-            if interface.get(field) is not None and not isinstance(interface[field], str):
-                errors.append(f"`interface.{field}` must be a string")
-    policy = metadata.get("policy")
-    if isinstance(policy, dict) and policy.get("allow_implicit_invocation") is not None:
-        if not isinstance(policy["allow_implicit_invocation"], bool):
-            errors.append("`policy.allow_implicit_invocation` must be a boolean")
-    dependencies = metadata.get("dependencies")
-    if isinstance(dependencies, dict) and "tools" in dependencies:
-        tools = dependencies["tools"]
-        if not isinstance(tools, list):
-            errors.append("`dependencies.tools` must be a list of mappings")
-        else:
-            for index, tool in enumerate(tools):
-                field_prefix = f"`dependencies.tools[{index}]`"
-                if not isinstance(tool, dict):
-                    errors.append(
-                        f"{field_prefix} must be a mapping in the dependencies.tools list of mappings"
-                    )
-                    continue
-                for field in ("type", "value"):
-                    if not isinstance(tool.get(field), str):
-                        errors.append(f"`dependencies.tools[{index}].{field}` must be a string")
-                for field in ("command", "description", "transport", "url"):
-                    if tool.get(field) is not None and not isinstance(tool[field], str):
-                        errors.append(f"`dependencies.tools[{index}].{field}` must be a string")
+        errors.append("init-rulebook: vendored tree differs from the locked source snapshot or approved refresh hold")
     return errors
 
 
 def check_optional_metadata(root, names):
-    # Use the same safe, offline parser across bootstrap environments.
-    vendor = str(Path(__file__).resolve().parent / "vendor")
-    if vendor not in sys.path:
-        sys.path.insert(0, vendor)
-    from ruamel.yaml import YAML, YAMLError
-
     errors = []
-    warnings = []
     for skill in sorted(names):
         path = root / "agents/skills" / skill / "agents/openai.yaml"
-        if not path.is_file():
-            continue
-        raw = path.read_bytes()
-        try:
-            metadata = YAML(typ="safe", pure=True).load(raw.decode("utf-8-sig"))
-        except (UnicodeError, YAMLError):
-            errors.append(f"{path.relative_to(root)}: invalid YAML")
-            continue
-        issues = metadata_shape_issues(metadata)
-        if not issues:
-            continue
-        known = KNOWN_METADATA_WARNINGS.get((skill, hashlib.sha256(raw).hexdigest()))
-        if known:
-            warnings.append(f"{path.relative_to(root)}: known pinned metadata issue: {known}")
-        else:
-            errors.extend(f"{path.relative_to(root)}: {issue}" for issue in issues)
-    return errors, warnings
+        if path.is_file():
+            errors.extend(f"{path.relative_to(root)}: {issue}" for issue in metadata_issues(path.read_bytes()))
+    return errors
 
 
-def check_resources(root, warnings=None):
+def check_resources(root):
     errors = []
     skills_dir = root / "agents/skills"
     lock = json.loads((root / "agents/.skill-lock.json").read_text())
     for name in lock["skills"]:
-        if not (skills_dir / name / "SKILL.md").is_file():
+        if not (skills_dir / installed_name(name, skills_dir) / "SKILL.md").is_file():
             errors.append(f"{name}: SKILL.md is missing")
     errors.extend(check_init_rulebook_snapshot(root, lock))
-    manifest = json.loads((root / "config/skill-install-resources.json").read_text())
+    errors.extend(check_ignored_skill_files(root, {installed_name(name, skills_dir) for name in lock["skills"]}))
+    errors.extend(check_locked_snapshots(root, lock, include_resources=True))
+    manifest = json.loads((root / "config/skill-install-resources.json").read_bytes())
     for entry in manifest["resources"]:
+        managed = next((name for name in RESOURCE_SOURCES
+                        if entry["path"].startswith(f"agents/skills/{name}/")), None)
+        if managed:
+            if managed not in lock["skills"]:
+                errors.append(f"{managed}: missing installer lock for reviewed resources")
+                break
+            continue  # Already checked against the portable bytes used by refresh.
         target = root / entry["path"]
         if not target.is_file():
             errors.append(f"{entry['path']}: required external skill resource is missing")
@@ -197,10 +187,7 @@ def check_resources(root, warnings=None):
             target = directory / name
             if target != claude_cache and target.is_symlink() and not target.exists():
                 errors.append(f"{target.relative_to(root)}: broken symlink")
-    metadata_errors, metadata_warnings = check_optional_metadata(root, lock["skills"])
-    errors.extend(metadata_errors)
-    if warnings is not None:
-        warnings.extend(metadata_warnings)
+    errors.extend(check_optional_metadata(root, lock["skills"]))
     return errors
 
 
@@ -292,7 +279,12 @@ def install_browser_dependency(root):
     """Use the stable Node/npm pair and leave vendored source and locks untouched."""
     scripts = root / "agents/skills/fluid-functionalism/scripts"
     node = Path.home() / ".local/bin/node-stable"
-    npm = (Path.home() / ".local/bin/npx-stable").resolve().with_name("npm-cli.js")
+    npx = Path.home() / ".local/bin/npx-stable-real"
+    legacy_npx = npx.with_name("npx-stable")
+    if (not npx.exists() and node.is_symlink() and legacy_npx.is_symlink()
+            and legacy_npx.readlink() == node.readlink().with_name("npx")):
+        npx = legacy_npx
+    npm = npx.resolve().with_name("npm-cli.js")
     if not node.is_file() or not npm.is_file():
         return ["Fluid Functionalism: stable Node/npm are missing; run: make shims"]
     if not (scripts / "package.json").is_file():
@@ -315,6 +307,7 @@ def main():
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--runtime", action="store_true", help="also require a working version-matched Impeccable engine")
+    mode.add_argument("--locked-trees-only", action="store_true", help="verify pinned skill trees and ignored files without other resource checks")
     mode.add_argument("--engine-only", action="store_true", help="check only Impeccable's engine, offline")
     mode.add_argument("--install-engine", action="store_true", help="install and verify Impeccable's pinned engine through its launcher")
     mode.add_argument("--browser-only", action="store_true", help="check Fluid Functionalism's browser dependency offline")
@@ -322,6 +315,15 @@ def main():
     parser.add_argument("--engine-home", type=Path, default=Path(os.environ.get("IMPECCABLE_HOME", Path.home() / ".impeccable")))
     args = parser.parse_args()
     try:
+        if args.locked_trees_only:
+            lock = json.loads((args.root / "agents/.skill-lock.json").read_text(encoding="utf-8"))
+            names = {installed_name(name, args.root / "agents/skills") for name in lock["skills"]}
+            errors = check_ignored_skill_files(args.root, names) + check_locked_snapshots(args.root, lock)
+            for error in errors:
+                print(error, file=sys.stderr)
+            if not errors:
+                print("Locked skill trees verified")
+            return 1 if errors else 0
         if args.browser_only or args.install_browser:
             errors = (install_browser_dependency if args.install_browser else check_browser_dependency)(args.root)
             for error in errors:
@@ -336,16 +338,13 @@ def main():
             if not errors:
                 print("Impeccable engine verified")
             return 1 if errors else 0
-        warnings = []
-        errors = check_resources(args.root, warnings)
+        errors = check_resources(args.root)
         if args.runtime:
             errors += check_engine(args.root, args.engine_home)
             errors += check_browser_dependency(args.root)
     except (OSError, ValueError, KeyError) as exc:
         print(f"Skill installation check could not complete: {exc}", file=sys.stderr)
         return 1
-    for warning in warnings:
-        print(f"Warning: {warning}", file=sys.stderr)
     for error in errors:
         print(error, file=sys.stderr)
     if errors:

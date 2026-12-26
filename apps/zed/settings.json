@@ -131,6 +131,9 @@
   },
 
   "agent_servers": {
+    "pi-acp": {
+      "type": "registry"
+    },
     "cursor": {
       "type": "registry"
     },

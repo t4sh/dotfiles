@@ -24,13 +24,13 @@ from pathlib import Path
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from skill_lock_names import installed_name
+from skill_holds import HALLMARK, RESOURCE_SOURCES, VERCEL, load_holds, sync_hallmark, sync_resources
 
 REPO_ROOT = SCRIPT_DIR.parent
 BASE_DIR = REPO_ROOT / "agents"
 LOCK_FILE = BASE_DIR / ".skill-lock.json"
 SKILLS_DIR = BASE_DIR / "skills"
 SKILLSFILE = REPO_ROOT / "Skillsfile"
-HOLDS_FILE = REPO_ROOT / "config" / "skills-refresh-holds.json"
 IST = timezone(timedelta(hours=5, minutes=30))
 GENERATED_RE = re.compile(r"^# GENERATED (?P<stamp>.+) from agents/\.skill-lock\.json by$", re.M)
 
@@ -44,17 +44,10 @@ def existing_timestamp():
     return match.group("stamp") if match else None
 
 
-def build_skillsfile(timestamp):
-    with LOCK_FILE.open(encoding="utf-8") as f:
-        data = json.load(f)
+def build_skillsfile(timestamp, data):
     # Keep policy outside the installer-owned lockfile. Missing or stale policy
     # must stop refresh, never silently make a curated skill updateable.
-    holds = json.loads(HOLDS_FILE.read_text(encoding="utf-8"))
-    if not isinstance(holds, dict) or any(
-        key not in data["skills"] or not isinstance(reason, str) or not reason.strip()
-        for key, reason in holds.items()
-    ):
-        raise ValueError("Skill refresh holds require known lock keys and nonempty reasons")
+    holds = load_holds(REPO_ROOT, data["skills"])
 
     by_source = defaultdict(list)   # source repo -> [skill names]
     local = []
@@ -121,6 +114,11 @@ def build_skillsfile(timestamp):
         '    [[ "$status" -ne 0 ]] || status=1',
         '    exit "$status"',
         '  fi',
+        '  if ! "${PYTHON_BIN:-python3}" "$DOTFILES_ROOT/scripts/skill_holds.py"; then',
+        '    printf "Hold verification failed; pre-refresh lock retained at %s\\n" "$LOCK_SNAPSHOT" >&2',
+        '    [[ "$status" -ne 0 ]] || status=1',
+        '    exit "$status"',
+        '  fi',
         '  rm -f -- "$LOCK_SNAPSHOT"',
         '  exit "$status"',
         '}',
@@ -146,12 +144,32 @@ def build_skillsfile(timestamp):
     for key, src, reason in sorted(held):
         message = f"HOLD: {src} / {key}: {reason}"
         lines.append(f"printf '%s\\n' {shlex.quote(message)}")
-    lines.append("")
+    if held:
+        lines.append("")
 
     for src in sorted(by_source):
         skills = " ".join(shlex.quote(name) for name in sorted(by_source[src]))
         lines.append(f'echo "Checking skills from source: {src}"')
-        lines.append(f'update_skill_source "$NPX" skills add {src} --skill {skills} -g -y --agent codex')
+        install = f'update_skill_source "$NPX" skills add {src} --skill {skills} -g -y --agent codex'
+        if VERCEL in by_source[src]:
+            # Windows and custom NPX launchers may run without the global guard.
+            lines.extend([
+                '(',
+                '  previous="$(mktemp "${TMPDIR:-/tmp}/dotfiles-vercel.XXXXXXXXXX")"',
+                '  trap \'rm -f -- "$previous"\' EXIT',
+                f'  cp -- "$DOTFILES_ROOT/agents/skills/{VERCEL}/metadata.json" "$previous"',
+                '  status=0',
+                f'  {install} || status=$?',
+                '  "${PYTHON_BIN:-python3}" "$DOTFILES_ROOT/scripts/gen-skillsfile.py" --sync-vercel "$previous" "$status"',
+                '  exit "$status"',
+                ')',
+            ])
+        else:
+            lines.append(install)
+        if "shadcn" in by_source[src]:
+            lines.append('"${PYTHON_BIN:-python3}" "$DOTFILES_ROOT/scripts/gen-skillsfile.py" --sync-shadcn')
+        if HALLMARK in by_source[src]:
+            lines.append('"${PYTHON_BIN:-python3}" "$DOTFILES_ROOT/scripts/gen-skillsfile.py" --sync-hallmark')
         lines.append("")
 
     if local:
@@ -169,12 +187,37 @@ def build_skillsfile(timestamp):
 
 def main():
     parser = argparse.ArgumentParser(description="Regenerate or check ./Skillsfile")
-    parser.add_argument("--check", action="store_true", help="fail if Skillsfile is out of sync")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--check", action="store_true", help="verify the manifest and managed resource pins")
+    mode.add_argument("--sync-shadcn", action="store_true", help="sync only shadcn after its installer succeeds")
+    mode.add_argument("--sync-hallmark", action="store_true", help="verify and repair Hallmark Codex metadata")
+    mode.add_argument("--sync-vercel", nargs=2, metavar=("PREVIOUS_METADATA", "INSTALL_STATUS"),
+                      help="restore Vercel metadata and sync pins after a successful install")
     args = parser.parse_args()
 
     existing_stamp = existing_timestamp()
     timestamp = existing_stamp or datetime.now(IST).strftime("%Y-%m-%dT%H:%M:%S+05:30")
-    content, total, github_sources, local_count, held_count = build_skillsfile(timestamp)
+    try:
+        data = json.loads(LOCK_FILE.read_bytes())
+        content, total, github_sources, local_count, held_count = build_skillsfile(timestamp, data)
+        if args.sync_vercel:
+            previous, status = args.sync_vercel
+            sync_resources(REPO_ROOT, data["skills"], VERCEL, check=False,
+                           cached=Path(previous).read_bytes(), failed=bool(int(status)))
+            return 0
+        if args.sync_shadcn:
+            sync_resources(REPO_ROOT, data["skills"], "shadcn", check=False)
+            return 0
+        if args.sync_hallmark or HALLMARK in data["skills"] or (SKILLS_DIR / HALLMARK).exists():
+            sync_hallmark(REPO_ROOT, data["skills"].get(HALLMARK), check=args.check)
+        if args.sync_hallmark:
+            return 0
+        for name in RESOURCE_SOURCES:
+            if name in data["skills"] or (SKILLS_DIR / name).exists():
+                sync_resources(REPO_ROOT, data["skills"], name, check=args.check)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Cannot generate Skillsfile: {error}", file=sys.stderr)
+        return 1
     summary = f"{total} skills — {github_sources} refreshable github sources, {local_count} local, {held_count} held"
 
     try:
@@ -199,7 +242,11 @@ def main():
         return 0
 
     timestamp = datetime.now(IST).strftime("%Y-%m-%dT%H:%M:%S+05:30")
-    content, total, github_sources, local_count, held_count = build_skillsfile(timestamp)
+    try:
+        content, total, github_sources, local_count, held_count = build_skillsfile(timestamp, data)
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        print(f"Cannot generate Skillsfile: {error}", file=sys.stderr)
+        return 1
     with SKILLSFILE.open("w", encoding="utf-8", newline="\n") as output:
         output.write(content)
     os.chmod(SKILLSFILE, 0o755)

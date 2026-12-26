@@ -21,7 +21,7 @@ if command -v brew >/dev/null 2>&1; then
 fi
 export PATH="/Applications/Sublime Text.app/Contents/SharedSupport/bin:$PATH"
 
-# Hermes Agent — ensure ~/.local/bin is on PATH
+# Keep user-installed tools available after system-managed tools.
 export PATH="$PATH:$HOME/.local/bin"
 
 # Login automation does not read .zshrc. Select the same npm inventory here,

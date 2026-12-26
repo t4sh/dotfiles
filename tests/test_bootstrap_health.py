@@ -12,7 +12,36 @@ from urllib.parse import unquote, urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
 
+
+def run(*args, **kwargs):
+    kwargs.setdefault("text", True)
+    kwargs.setdefault("capture_output", True)
+    return subprocess.run(args, **kwargs)
+
 class PublicBootstrap(unittest.TestCase):
+    def test_public_manifest_only_preferences_are_explicit_source_check_exceptions(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "scripts").mkdir()
+            shutil.copy2(ROOT / "scripts/validate-manifests.sh", root / "scripts")
+            (root / "symlinks.tsv").write_text("")
+            rows = [
+                "pbs\tServices\tmacos/services.plist\t-",
+                "com.apple.AppleMultitouchTrackpad\tTrackpad\tmacos/trackpad.plist\t-",
+                "com.apple.driver.AppleBluetoothMultitouch.trackpad\tBluetooth Trackpad\tmacos/bluetooth-trackpad.plist\t-",
+                "com.apple.AppleMultitouchMouse\tMouse\tmacos/mouse.plist\t-",
+                "com.apple.driver.AppleBluetoothMultitouch.mouse\tBluetooth Mouse\tmacos/bluetooth-mouse.plist\t-",
+            ]
+            manifest = root / "apps.tsv"
+            manifest.write_text("\n".join(rows) + "\n")
+            command = ["bash", str(root / "scripts/validate-manifests.sh"), "apps", "--check-sources"]
+            subprocess.run(command, env=dict(os.environ, DOTFILES=str(root)), check=True, capture_output=True)
+            with manifest.open("a") as output:
+                output.write("com.example.extra\tExtra\tapps/extra.plist\t-\n")
+            result = subprocess.run(command, env=dict(os.environ, DOTFILES=str(root)), capture_output=True, text=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("missing app snapshot: apps/extra.plist", result.stderr)
+
     @unittest.skipUnless(sys.platform == 'darwin', 'doctor uses macOS system probes')
     def test_doctor_explains_missing_xcode_tools_without_installing(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -43,6 +72,8 @@ class PublicBootstrap(unittest.TestCase):
             status = fakebin / "status"
             healthy = fakebin / "healthy"
             install_log = fakebin / "install-log"
+            daemon = fakebin / "portless.plist"
+            daemon.write_bytes(plistlib.dumps({"Label": "sh.portless.proxy"}))
             healthy.write_text(
                 "  Installed: yes\n  Manager state: running\n"
                 "  Proxy on 443: responding\n  HTTPS: yes\n  TLDs: .test\n"
@@ -59,7 +90,11 @@ class PublicBootstrap(unittest.TestCase):
                     'echo install >> "$FAKE_PORTLESS_INSTALL_LOG"\n'
                     'cp "$FAKE_PORTLESS_HEALTHY" "$FAKE_PORTLESS_STATUS"\n'
                 ),
-                "plutil": 'test -n "${FAKE_PORTLESS_SYNC:-}" && echo "$FAKE_PORTLESS_SYNC"\n',
+                "python3": (
+                    '[ "$#" -eq 2 ] && [ "$1" = - ] && '
+                    '[ "$2" = /Library/LaunchDaemons/sh.portless.proxy.plist ] || exit 64\n'
+                    'exec "$FAKE_PORTLESS_PYTHON" - "$FAKE_PORTLESS_PLIST"\n'
+                ),
             }.items():
                 path = fakebin / command
                 path.write_text("#!/bin/sh\n" + body)
@@ -71,26 +106,71 @@ class PublicBootstrap(unittest.TestCase):
                 "FAKE_PORTLESS_STATUS": str(status),
                 "FAKE_PORTLESS_HEALTHY": str(healthy),
                 "FAKE_PORTLESS_INSTALL_LOG": str(install_log),
+                "FAKE_PORTLESS_PLIST": str(daemon),
+                "FAKE_PORTLESS_PYTHON": sys.executable,
                 "PORTLESS_LAN_IP": "192.0.2.1",
                 "PORTLESS_UNPRIVILEGED": "1",
                 "PORTLESS_SYNC_HOSTS": "0",
             }
             script = str(ROOT / "scripts/portless-service.sh")
-            result = subprocess.run(["bash", script, "check"], capture_output=True, text=True, env=env)
+            result = run("bash", script, "check", env=env)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("make portless-service", result.stderr)
             self.assertFalse(install_log.exists())
 
             for action in ("install", "install", "check"):
-                result = subprocess.run(["bash", script, action], capture_output=True, text=True, env=env)
+                result = run("bash", script, action, env=env)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             self.assertEqual(install_log.read_text().splitlines(), ["install"])
 
-            result = subprocess.run(["bash", script, "install"], capture_output=True, text=True, env={**env, "FAKE_PORTLESS_SYNC": "0"})
-            self.assertNotEqual(result.returncode, 0)
-            self.assertIn("Review the existing service", result.stderr)
+            for value in ("0", "false", 0, False):
+                daemon.write_bytes(plistlib.dumps({"EnvironmentVariables": {"PORTLESS_SYNC_HOSTS": value}}))
+                result = run("bash", script, "install", env=env)
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("Review the existing service", result.stderr)
+
+            daemon.write_bytes(plistlib.dumps(
+                {"EnvironmentVariables": {"PORTLESS_SYNC_HOSTS": "1"}},
+                fmt=plistlib.FMT_BINARY,
+            ))
+            result = run("bash", script, "check", env=env)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            daemon.write_bytes(plistlib.dumps({"EnvironmentVariables": {"OTHER_SETTING": "1"}}))
+            result = run("bash", script, "check", env=env)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+            for name, contents in {
+                "malformed XML": b"<plist><dict>broken",
+                "array root": plistlib.dumps([]),
+                "environment is not a dictionary": plistlib.dumps({"EnvironmentVariables": "bad"}),
+                "override is not a scalar": plistlib.dumps({"EnvironmentVariables": {"PORTLESS_SYNC_HOSTS": []}}),
+                "missing": None,
+            }.items():
+                if contents is None:
+                    daemon.unlink()
+                else:
+                    daemon.write_bytes(contents)
+                for action in ("check", "install"):
+                    with self.subTest(plist=name, action=action):
+                        result = run("bash", script, action, env=env)
+                        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                        self.assertIn("Cannot read a valid Portless LaunchDaemon plist", result.stderr)
+                        self.assertNotIn("with .test, HTTPS port 443, and automatic hosts sync.", result.stdout)
+
+            daemon.mkdir()
+            try:
+                for action in ("check", "install"):
+                    with self.subTest(plist="cannot open as a file", action=action):
+                        result = run("bash", script, action, env=env)
+                        self.assertEqual(result.returncode, 1)
+                        self.assertIn("Cannot read a valid Portless LaunchDaemon plist", result.stderr)
+            finally:
+                daemon.rmdir()
+
+            daemon.write_bytes(plistlib.dumps({"Label": "sh.portless.proxy"}))
             status.write_text(healthy.read_text().replace(".test", ".localhost"))
-            result = subprocess.run(["bash", script, "install"], capture_output=True, text=True, env=env)
+            result = run("bash", script, "install", env=env)
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("TLDs: .localhost", result.stderr)
             self.assertEqual(install_log.read_text().splitlines(), ["install"])
@@ -174,7 +254,8 @@ class PublicBootstrap(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("pressure: warn  swap: 3072 of 4096 MB  disk free: 31 GB", result.stdout)
             self.assertRegex(result.stdout, r"3072 MB  x2 +node")
-            self.assertIn("--token [redacted] API_KEY=[redacted]", result.stdout)
+            self.assertNotIn("--token", result.stdout)
+            self.assertNotIn("API_KEY", result.stdout)
             log = home / "Library/Logs/memwatch.log"
             for text in (result.stdout, log.read_text()):
                 self.assertNotIn("abc123", text)

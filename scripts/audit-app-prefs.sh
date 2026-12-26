@@ -46,6 +46,25 @@ done
 if [[ -f "$APPS/cursor/cli-config.json" ]]; then
   "$PYTHON" "$SCRIPT_DIR/cursor-cli-settings.py" audit --snapshot "$APPS/cursor/cli-config.json" || report "invalid Cursor CLI attribution snapshot"
 fi
+if [[ -e "$APPS/elyx/agent-settings.json" ]]; then
+  report "private Elyx agent settings are excluded from public snapshots"
+fi
+if [[ -f "$APPS/elyx/settings.json" ]]; then
+  "$PYTHON" "$SCRIPT_DIR/elyx-settings.py" audit --kind editor \
+    --snapshot "$APPS/elyx/settings.json" || report "invalid Elyx editor preference snapshot"
+fi
+if [[ -L "$APPS/elyx" || ( -e "$APPS/elyx" && ! -d "$APPS/elyx" ) ]]; then
+  report "Elyx preference path must be a regular directory"
+elif [[ -d "$APPS/elyx" ]]; then
+  while IFS= read -r -d '' f; do
+    rel="${f#"$DOTFILES/"}"
+    if [[ "$rel" == apps/elyx/settings.json && ( -L "$f" || ! -f "$f" ) ]]; then
+      report "Elyx preferences must be regular files: $rel"
+    elif [[ "$rel" != apps/elyx/settings.json ]]; then
+      report "forbidden Elyx state path: $rel"
+    fi
+  done < <(/usr/bin/find "$APPS/elyx" -mindepth 1 -print0)
+fi
 if [[ -d "$APPS" ]]; then
   [[ ! -e "$APPS/dato/dato.plist" ]] || report "personal Dato time-zone snapshot is excluded"
   # Never track these (gitignore); flag if they appear anyway.

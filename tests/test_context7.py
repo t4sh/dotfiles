@@ -63,6 +63,24 @@ class Context7Tests(unittest.TestCase):
         (self.home / 'npx-real').unlink()
         self.assertNotEqual(self.run_loader('--check').returncode, 0)
 
+    def test_previous_raw_shim_still_works_before_migration(self):
+        runtime = self.home / 'runtime'
+        runtime.mkdir()
+        (runtime / 'node').symlink_to(self.env['NODE_STABLE'])
+        (runtime / 'npx').touch()
+        shims = self.home / '.local/bin'
+        shims.mkdir(parents=True)
+        node = shims / 'node-stable'
+        node.symlink_to(runtime / 'node')
+        legacy = shims / 'npx-stable'
+        legacy.symlink_to(runtime / 'npx')
+        self.env.update(HOME=str(self.home), NODE_STABLE=str(node))
+        del self.env['NPX_STABLE']
+        self.assertEqual(self.run_loader('--check').returncode, 0)
+        legacy.unlink()
+        legacy.symlink_to(ROOT / 'bin/npx-stable')
+        self.assertNotEqual(self.run_loader('--check').returncode, 0)
+
     def test_merge_is_idempotent_and_preserves_comments_other_servers_and_inputs(self):
         path = self.home / 'settings.json'
         text = '''// user comment
@@ -158,7 +176,8 @@ class Context7Tests(unittest.TestCase):
         self.assertEqual(claude.stat().st_mode & 0o777, 0o600)
         check = self.run_clients('check')
         self.assertEqual(check.returncode, 0, check.stdout)
-        for label in ('Cursor', 'Zed', 'VS Code', 'Claude Code'):
+        self.assertTrue((self.home / '.cursor/mcp.json').is_file())
+        for label in ('Grok Build', 'Zed', 'VS Code', 'Claude Code'):
             self.assertIn(f'{label}: configured', check.stdout)
 
     def test_claude_code_project_scoped_entries_do_not_count_as_user_scope(self):

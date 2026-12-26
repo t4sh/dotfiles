@@ -14,7 +14,7 @@
 			<key>NSMenuItem</key>
 			<dict>
 				<key>default</key>
-				<string>Open in Cursor</string>
+				<string>Open in Grok Build</string>
 			</dict>
 			<key>NSMessage</key>
 			<string>runWorkflowAsService</string>

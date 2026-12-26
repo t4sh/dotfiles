@@ -19,7 +19,7 @@ policy: treat every step as a proposal for the machine owner, not a default to a
 2. Show the owner what linking replaces and get approval. `symlinks.tsv` (Mac)
    and `config/windows-links.tsv` (Windows) replace user-level files, including
    shell, Git and agent configuration: `~/.agents`, `~/.claude/CLAUDE.md`,
-   `~/.claude/skills` and `~/.codex/AGENTS.md` on both, plus Cursor, Copilot and
+   `~/.claude/skills` and `~/.codex/AGENTS.md` on both, plus Copilot and
    Gemini rules on Mac. Existing Mac files move to
    `~/.dotfiles-backup/<timestamp>/` (secret-backed ones under
    `~/.secrets/recovery/link-backups/`); existing Windows files are kept beside

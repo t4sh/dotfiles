@@ -1,7 +1,7 @@
 #Requires -Version 7.0
 [CmdletBinding()]
 param([ValidateSet('Backup','Restore','Check')][string]$Mode='Check', [switch]$Apply,
-    [ValidateSet('sublime','vscode','cursor','zed')][string]$Only,
+    [ValidateSet('sublime','vscode','grok-build','cursor','zed')][string]$Only,
     [string]$RoamingRoot=$env:APPDATA,
     [string]$SnapshotRoot=(Join-Path (Split-Path $PSScriptRoot) 'apps\windows'),
     [string]$BackupRoot=(Join-Path $HOME ('.dotfiles-backup\windows-apps-'+[guid]::NewGuid().ToString('N'))))
@@ -9,6 +9,7 @@ $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'lib\windows-apps.ps1')
 . (Join-Path $PSScriptRoot 'lib\windows-common.ps1')
 Assert-DotfilesWindows
+if ($Only -eq 'grok-build') { $Only = 'cursor' }
 function Merge-DotfilesPreferenceLeaves($Existing, $Patch) {
     # Shared Zed objects own only shipped leaves; arrays remain managed units.
     if ($Patch -is [Collections.IDictionary]) {

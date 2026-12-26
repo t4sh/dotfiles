@@ -75,6 +75,7 @@ cask:asset-catalog-tinkerer	macos-only			Apple/Homebrew-specific app or shell in
 cask:betterdisplay	macos-only			Apple/Homebrew-specific app or shell integration; not applied on Windows.
 cask:betterzip	native	winget	7zip.7zip	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:bloopemail	macos-only			Mac mail client. The vendor lists Windows as coming soon at https://bloop.email/windows.
+cask:bytemail	macos-only			The desktop email client is for Mac: https://bytemailapp.com/.
 cask:brilliant	manual			https://brilliant.design/docs/getting-started/installation
 cask:canva	native	winget	Canva.Canva	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:chatgpt	manual			Microsoft Store via https://chatgpt.com/download/
@@ -85,10 +86,9 @@ cask:cloudflare-warp	native	winget	Cloudflare.Warp	Native Windows counterpart; i
 cask:codex	manual			Codex desktop via official OpenAI download; not installed as a side effect of dotfiles.
 cask:craft	native	winget	LukiLabs.Craft	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:craft-agents	manual			Use the vendor Windows installer at https://thecraftagents.com/docs/getting-started/installation/; no WinGet mapping.
-cask:cursor	native	winget	Anysphere.Cursor	Native Windows counterpart; identity verified against installed WinGet inventory.
+cask:grok-build-app	native	winget	Anysphere.Cursor	Grok Build retains the vendor WinGet package identity.
 cask:cyberduck	manual			Mac inventory addition; Windows file transfers use the existing WinSCP counterpart.
 cask:daisydisk	macos-only			Apple/Homebrew-specific app or shell integration; not applied on Windows.
-cask:devtoys	native	winget	DevToys-app.DevToys	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:deskflow/tap/deskflow	native	winget	Deskflow.Deskflow	Windows Deskflow client. WinGet is pinned to the newest stable release Smart App Control allows (currently 1.26.0); unsigned 1.27.0 and continuous builds are not installed.
 cask:discord	native	winget	Discord.Discord	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:dockdoor	macos-only			Apple/Homebrew-specific app or shell integration; not applied on Windows.
@@ -102,7 +102,6 @@ cask:google-gemini	manual			https://gemini.google.com/ (web/PWA)
 cask:hammerspoon	macos-only			Apple/Homebrew-specific app or shell integration; not applied on Windows.
 cask:handbrake-app	native	winget	HandBrake.HandBrake	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:helium-browser	native	winget	ImputNet.Helium	Helium browser for Windows.
-cask:hermes-desktop	manual			https://hermes-agent.nousresearch.com/desktop
 cask:iina	native	winget	VideoLAN.VLC	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:imageoptim	native	winget	SaeraSoft.CaesiumImageCompressor	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:kaleidoscope	native	winget	Meld.Meld	Preferred Windows diff and merge tool for Tower and Git; Kaleidoscope remains the Mac choice.
@@ -132,7 +131,6 @@ cask:raycast	native	msstore	9PFXXSHC64H3	Store identity verified by installed in
 cask:rectangle	native	winget	Microsoft.PowerToys	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:sf-symbols	macos-only			Apple's SF Symbols browser is macOS-only.
 cask:shottr	manual			ShareX; retain existing installation and configure capture shortcuts manually.
-cask:stability-matrix	manual			https://github.com/LykosAI/StabilityMatrix/releases
 cask:sublime-text	native	winget	SublimeHQ.SublimeText.4	Native Windows counterpart; identity verified against installed WinGet inventory.
 cask:suspicious-package	macos-only			Apple/Homebrew-specific app or shell integration; not applied on Windows.
 cask:telegram	native	winget	Telegram.TelegramDesktop	Native Windows counterpart; identity verified against installed WinGet inventory.
@@ -147,11 +145,9 @@ cask:zoom	native	winget	Zoom.Zoom	Native Windows counterpart; identity verified 
 mas:6499265972	macos-only			Ahrefs SEO Toolbar: Safari extension; not installed on Windows.
 mas:1522469944	manual			Arattai: browser extension, Store or vendor/account setup; review the official Windows route.
 mas:1206020918	macos-only			Battery Indicator: Apple platform application or system preference.
-mas:600067300	macos-only			CDRViewer: Apple platform application or system preference.
 mas:1545870783	native	winget	Microsoft.PowerToys	Windows counterpart for Color Picker
 mas:1470584107	macos-only			Dato: Apple platform application or system preference.
 mas:768053424	macos-only			Gapplin: Apple platform application or system preference.
-mas:1351639930	native	winget	ImageOptim.gifski	Windows counterpart for Gifski
 mas:1474276998	manual			HP: browser extension, Store or vendor/account setup; review the official Windows route.
 mas:967004861	manual			HP Easy Scan: browser extension, Store or vendor/account setup; review the official Windows route.
 mas:409183694	macos-only			Keynote: Apple platform application or system preference.

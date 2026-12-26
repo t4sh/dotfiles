@@ -15,11 +15,13 @@ class ClaudeSettingsTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.live = Path(self.temp.name) / ".claude/settings.json"
         self.live.parent.mkdir()
+        self.saved = Path(self.temp.name) / "settings.json"
+        self.saved.write_text(json.dumps(SAVED))
 
     def run_helper(self, action, success=True):
         result = subprocess.run(
             [sys.executable, str(ROOT / "scripts/claude-settings.py"), action,
-             "--settings", str(self.live)],
+             "--snapshot", str(self.saved), "--settings", str(self.live)],
             capture_output=True, text=True)
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result
@@ -51,6 +53,25 @@ class ClaudeSettingsTests(unittest.TestCase):
     def test_restore_creates_missing_settings(self):
         self.run_helper("restore")
         self.assertEqual(json.loads(self.live.read_text()), SAVED)
+
+    def test_private_skill_defaults_merge_without_overriding_local_choices(self):
+        overlay = self.saved.with_name("private-skill-overrides.json")
+        overlay.write_text(json.dumps({"private-demo": "name-only", "private-legacy": "name-only"}))
+        local = {"private-legacy": "on"}
+        self.live.write_text(json.dumps({**SAVED, "skillOverrides": local}))
+        self.run_helper("check", success=False)
+        self.run_helper("restore")
+        overrides = json.loads(self.live.read_text())["skillOverrides"]
+        self.assertEqual(overrides, {**SAVED["skillOverrides"], "private-demo": "name-only", **local})
+        self.run_helper("check")
+
+    def test_invalid_private_defaults_fail_closed(self):
+        overlay = self.saved.with_name("private-skill-overrides.json")
+        overlay.write_text(json.dumps({"invalid": ["name-only"]}))
+        before = json.dumps(SAVED)
+        self.live.write_text(before)
+        self.run_helper("restore", success=False)
+        self.assertEqual(self.live.read_text(), before)
 
     def test_invalid_live_settings_are_left_untouched(self):
         self.live.write_text('["private"]')

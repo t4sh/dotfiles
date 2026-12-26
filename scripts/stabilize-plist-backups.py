@@ -123,6 +123,9 @@ def review_system(candidate, saved, relative, policy, indexed_dock=None, metadat
     for name, setting in policy.items():
         owner, _, key = name.partition("/")
         if domain == owner and (key in current or key in previous):
+            if setting is None:
+                current.pop(key, None)
+                continue
             reference = current.get(key, previous.get(key))
             current[key] = bool(setting) if isinstance(reference, bool) else setting
     old_view, new_view = normalize(previous), normalize(current)

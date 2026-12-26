@@ -1,0 +1,154 @@
+#!/usr/bin/env python3
+"""Measure interactive zsh startup on a pseudo-terminal."""
+
+import argparse
+import errno
+import fcntl
+import os
+from pathlib import Path
+import pty
+import select
+import shlex
+import shutil
+import signal
+import statistics
+import struct
+import sys
+import tempfile
+import termios
+import time
+import uuid
+
+
+# Zsh enables bracketed paste after drawing the prompt in an xterm-style PTY.
+PROMPT_READY = b'\x1b[?2004h'
+SAMPLE_TIMEOUT = 15
+
+
+def measure(zsh, profile_dir=None):
+    token = uuid.uuid4().hex.encode('ascii')
+    command_ready = b'dot-bench-' + token
+    # Split the marker so echoed input cannot look like command output.
+    command = b""" "builtin" "printf" '%s%s\\n' 'dot-bench-' '""" + token + b"'\n"
+    env = dict(os.environ, TERM='xterm-256color')
+    if profile_dir is not None:
+        env.update(ZDOTDIR=str(profile_dir), DOT_BENCH_PROFILE=str(profile_dir / 'report'))
+        command = b' builtin zprof > "$DOT_BENCH_PROFILE" &&' + command
+    started = time.perf_counter()
+    pid, terminal = pty.fork()
+    if pid == 0:
+        try:
+            fcntl.ioctl(0, termios.TIOCSWINSZ, struct.pack('HHHH', 24, 80, 0, 0))
+            os.execve(zsh, [zsh, '-li', '-o', 'HIST_IGNORE_SPACE'], env)
+        finally:
+            os._exit(127)
+
+    timings = {}
+    markers = {'first prompt': PROMPT_READY, 'first command': command_ready}
+    overlap = max(len(marker) for marker in markers.values()) - 1
+    tail = b''
+    deadline = started + SAMPLE_TIMEOUT
+    try:
+        # Queue Enter at startup to measure when the first command can execute.
+        os.write(terminal, command)
+        while len(timings) < len(markers):
+            remaining = deadline - time.perf_counter()
+            if remaining <= 0 or not select.select([terminal], [], [], remaining)[0]:
+                break
+            try:
+                chunk = os.read(terminal, 8192)
+            except OSError as error:
+                if error.errno != errno.EIO:
+                    raise
+                break
+            if not chunk:
+                break
+            elapsed = (time.perf_counter() - started) * 1000
+            output = tail + chunk
+            for label, marker in markers.items():
+                if marker in output:
+                    timings.setdefault(label, elapsed)
+            tail = output[-overlap:]
+    finally:
+        # Stop only this private shell and its process group. There is no logout
+        # run or history save, and the probe begins with an ignored space.
+        try:
+            os.killpg(pid, signal.SIGKILL)
+        except ProcessLookupError:
+            try:
+                os.kill(pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+        os.close(terminal)
+        os.waitpid(pid, 0)
+
+    missing = markers.keys() - timings.keys()
+    if missing:
+        raise RuntimeError(f"did not see {' or '.join(sorted(missing))} within {SAMPLE_TIMEOUT}s")
+    return timings
+
+
+def profile(zsh):
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        # Restore the original startup directory before loading user config so
+        # subsequent rc files and the completion dump resolve as usual.
+        restore = ('export ZDOTDIR=' + shlex.quote(os.environ['ZDOTDIR'])
+                   if 'ZDOTDIR' in os.environ else 'unset ZDOTDIR')
+        (root / '.zshenv').write_text(
+            'zmodload zsh/zprof\n' + restore + '\n'
+            '[[ ! -r "${ZDOTDIR-$HOME}/.zshenv" ]] || source "${ZDOTDIR-$HOME}/.zshenv"\n'
+        )
+        measure(zsh, root)
+        lines = (root / 'report').read_text(errors='replace').splitlines()
+    rows = []
+    for line in lines[2:]:
+        if not line.strip() or line.startswith('---'):
+            break
+        fields = line.split(maxsplit=8)
+        if len(fields) != 9:
+            raise ValueError('unexpected zprof summary format')
+        rows.append((float(fields[5]), float(fields[2]), fields[8]))
+    print('Startup functions through first command (one separate zprof shell)')
+    print(f'{"Self (ms)":>10} {"Total (ms)":>10}  Function')
+    for own, total, name in sorted(rows, key=lambda row: -row[0])[:5]:
+        print(f'{own:10.2f} {total:10.2f}  {name}')
+    if not rows:
+        print('No function calls recorded.')
+
+
+def main():
+    parser = argparse.ArgumentParser(prog='dot zsh-bench', description=__doc__)
+    parser.add_argument('--runs', type=int, default=7, help='number of fresh shells (default: 7)')
+    parser.add_argument('--profile', action='store_true',
+                        help='profile functions in one additional interactive shell')
+    args = parser.parse_args()
+    if args.runs < 1:
+        parser.error('--runs must be at least 1')
+    zsh = shutil.which('zsh')
+    if not zsh:
+        parser.error('zsh is unavailable on PATH')
+
+    samples = []
+    for run in range(1, args.runs + 1):
+        try:
+            samples.append(measure(zsh))
+        except (OSError, RuntimeError, ValueError) as error:
+            print(f'zsh-bench: run {run}: {error}', file=sys.stderr)
+            return 1
+    print(f'Interactive login zsh, {args.runs} run(s), {zsh}')
+    for label in ('first prompt', 'first command'):
+        values = [sample[label] for sample in samples]
+        print(f'{label.capitalize():<14} {statistics.median(values):7.1f} ms median'
+              f'  (min {min(values):.1f}, max {max(values):.1f})')
+    if args.profile:
+        try:
+            profile(zsh)
+        except (OSError, RuntimeError, ValueError) as error:
+            print(f'zsh-bench: profile: {error}', file=sys.stderr)
+            return 1
+    return 0
+
+
+if __name__ == '__main__':
+    sys.exit(main())

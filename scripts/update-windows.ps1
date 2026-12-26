@@ -39,6 +39,31 @@ function Resolve-Npx {
     return $shim
 }
 
+function Update-DotfilesVoltaPackages {
+    param([switch]$DryRun)
+    $volta = (Get-Command volta.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+    $installed = @(Invoke-DotfilesNative $volta @('list','--format=plain'))
+    $packages = foreach ($line in $installed) {
+        if ($line -match '^package (.+)@[^ ]+ /') { $Matches[1] }
+        elseif ($line -match '^package ') { throw 'Unexpected Volta package listing; no package updates attempted.' }
+    }
+    if ($DryRun) { Write-Host "Preview: update installed Volta packages: $($packages -join ', ')" -ForegroundColor Blue; return }
+    $previousPath = $env:Path
+    try {
+        # npm prepends its nested node_modules/.bin directories before calling
+        # CMD. An otherwise valid inherited PATH can exceed CMD's 8191-character
+        # limit there. Scope the toolchain PATH to these installs, not Topgrade.
+        $git = (Get-Command git.exe -CommandType Application -ErrorAction Stop | Select-Object -First 1).Source
+        $env:Path = Merge-DotfilesPath @(
+            (Split-Path $volta), (Join-Path $env:LOCALAPPDATA 'Volta/bin'),
+            (Join-Path $HOME '.local/bin'), (Split-Path $git), $PSHOME,
+            (Join-Path $env:SystemRoot 'System32'), $env:SystemRoot,
+            (Join-Path $env:SystemRoot 'System32/Wbem')
+        ) -ExistingOnly
+        foreach ($package in $packages) { Invoke-DotfilesNative $volta @('install',$package) }
+    } finally { $env:Path = $previousPath }
+}
+
 function Get-DotfilesUpdateOutputColor {
     param([Parameter(Mandatory)][AllowEmptyString()][string]$Text, [switch]$WarningContinuation)
 
@@ -170,7 +195,10 @@ try {
             if ($DryRun) { Write-Host "Preview: restore declared Node $nodeVersion after Topgrade." -ForegroundColor Blue; return }
             Invoke-DotfilesNative volta.exe @('install',"node@$nodeVersion")
         }
-        foreach ($editor in @('code','cursor')) {
+        Invoke-Stage -Name 'Volta packages' -Action {
+            Update-DotfilesVoltaPackages -DryRun:$DryRun
+        }
+        foreach ($editor in @('code','grok-build')) {
             Invoke-Stage -Name "$editor extension policy" -Action {
                 if ($DryRun) { Write-Host "Preview: reconcile $editor declared extension versions after Topgrade." -ForegroundColor Blue; return }
                 $extensionLog = Join-Path $env:TEMP "dotfiles-$editor-extensions.log"
@@ -181,9 +209,6 @@ try {
         Invoke-Stage -Name 'TLDR pages' -Action {
             & (Join-Path $PSScriptRoot 'update-windows-tldr.ps1') -DryRun:$DryRun
         }
-        # Paused while Application Control rejects Hermes's managed Python (#99590).
-        # Keep the standalone updater available for deliberate testing.
-        Write-Host 'Hermes: excluded from Windows maintenance (runtime blocked; see WINDOWS.md).' -ForegroundColor Blue
     }
     if (-not $SkipSkills) {
         Invoke-Stage -Name 'Repo-managed agent skills' -Action {
@@ -212,6 +237,7 @@ try {
                 Invoke-DotfilesNativeUtf8 $python @((Join-Path $dotfiles 'scripts\gen-skillsfile.py')) >> $skillsLog 2>&1
                 Invoke-DotfilesNativeUtf8 $python @((Join-Path $dotfiles 'agents\compareskills.py')) >> $skillsLog 2>&1
                 Invoke-DotfilesNativeUtf8 $bash @((Join-Path $dotfiles 'scripts\audit-skill-licenses.sh'),'--check') >> $skillsLog 2>&1
+                Invoke-DotfilesNativeUtf8 $python @((Join-Path $dotfiles 'scripts\check-skill-installation.py'),'--root',$dotfiles,'--locked-trees-only') >> $skillsLog 2>&1
                 & (Join-Path $dotfiles 'scripts\setup-windows-skill-engine.ps1') -Apply >> $skillsLog 2>&1
                 & git -C $dotfiles rev-parse --is-inside-work-tree *> $null
                 if ($LASTEXITCODE -eq 0) {

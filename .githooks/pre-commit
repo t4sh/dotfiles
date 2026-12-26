@@ -10,7 +10,8 @@
 #   3. skill-license gate — blocks if a restrictive-licensed skill is not
 #      gitignored (would leak into the public split). Self-skips pre-bootstrap.
 #   4. Skillsfile sync gate — when its lock, hold policy, generator or output is staged,
-#      blocks if they drifted (regenerate with `make skills-manifest`).
+#      blocks if they drifted (regenerate with `make skills-manifest`) or if
+#      the staged skill trees lack any pinned content.
 #   5. Rulebook ownership gate — when the index, rules, init loader, audit, or a
 #      skill entrypoint changes, blocks loader, routing, or token-budget drift.
 #
@@ -52,6 +53,18 @@ else
   printf '\033[31m✗ commit blocked: gitleaks is required (install: brew install gitleaks)\033[0m\n' >&2
   exit 1
 fi
+
+# Run filesystem-based checks on the candidate checkout. Keep the commit's
+# index (including an alternate index supplied by Git) available to checkers
+# that need staged file modes. checkout-index leaves the index unchanged.
+git_dir="$(git rev-parse --absolute-git-dir)"
+git_index="$(git rev-parse --path-format=absolute --git-path index)"
+staged_tree="$(mktemp -d)"
+trap 'rm -rf -- "$staged_tree"' EXIT
+git checkout-index --all --ignore-skip-worktree-bits --prefix="$staged_tree/"
+cd "$staged_tree"
+export DOTFILES="$staged_tree" GIT_WORK_TREE="$staged_tree"
+export GIT_DIR="$git_dir" GIT_INDEX_FILE="$git_index"
 
 # --- 2. shellcheck (non-blocking warning pass) --------------------------------
 # Lints staged *.sh files plus any extensionless script with a bash/sh shebang
@@ -96,18 +109,22 @@ if [ -x scripts/audit-skill-licenses.sh ]; then
 fi
 
 # --- 4. Skillsfile sync gate (blocking, only when the manifest changed) --------
-# The lock, hold policy, generator and Skillsfile (the generated manifest) must
-# move together. Only fires when one is staged, so unrelated commits aren't
-# coupled to python3 / a clean tree.
+# Check the generated manifest when any generator input changes, including a
+# deletion or a rename away from one of the input paths.
 # Newline-mode grep -xE (not -z): BSD grep on macOS doesn't honor --null-data.
 # These paths are fixed, newline-free names, so line matching is safe.
-if git diff --cached --name-only --diff-filter=ACMR \
-   | grep -qxE 'agents/\.skill-lock\.json|Skillsfile|config/skills-refresh-holds\.json|scripts/gen-skillsfile\.py'; then
+if git diff --cached --no-renames --name-only --diff-filter=ACMRD \
+   | grep -qxE 'agents/\.skill-lock\.json|Skillsfile|config/(skills-refresh-holds|skill-install-resources)\.json|scripts/(gen-skillsfile|skill_lock_names|skill_holds|check-skill-installation)\.py|agents/skills/[^/]+/.+'; then
   if [[ -n "${PYTHON_BIN:-}" ]] || command -v python3 >/dev/null 2>&1; then
     "${PYTHON_BIN:-python3}" scripts/gen-skillsfile.py --check || {
-      printf '\n\033[31m✗ commit blocked: Skillsfile out of sync with .skill-lock.json\033[0m\n' >&2
-      printf '  fix:    make skills-manifest   (regenerates + re-stage Skillsfile)\n' >&2
+      printf '\n\033[31m✗ commit blocked: Skillsfile out of sync or pinned skill hold differs\033[0m\n' >&2
+      printf '  fix:    review hold errors; for manifest-only drift run make skills-manifest and re-stage\n' >&2
       printf '  bypass: git commit --no-verify\n' >&2
+      exit 1
+    }
+    "${PYTHON_BIN:-python3}" scripts/check-skill-installation.py --locked-trees-only || {
+      printf '\n\033[31m✗ commit blocked: staged skill snapshot integrity check failed\033[0m\n' >&2
+      printf '  fix:    restore and stage complete pinned skill trees; run make skills\n' >&2
       exit 1
     }
   else
@@ -116,7 +133,7 @@ if git diff --cached --name-only --diff-filter=ACMR \
 fi
 
 # --- 5. Rulebook ownership gate (blocking, only for rulebook changes) ---------
-if git diff --cached --name-only --diff-filter=ACMRD \
+if git diff --cached --no-renames --name-only --diff-filter=ACMRD \
    | grep -qE '^agents/AGENTS\.md$|^agents/rules/.+\.md$|^agents/skills/[^/]+/SKILL\.md$|^scripts/audit-rules\.sh$'; then
   scripts/audit-rules.sh || {
     printf '\n\033[31m✗ commit blocked: rulebook ownership contract drifted\033[0m\n' >&2

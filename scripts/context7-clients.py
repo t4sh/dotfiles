@@ -93,7 +93,7 @@ def set_member(text, keys, value):
 def plans(home, launcher):
     command = {"command": str(launcher), "args": []}
     return [
-        ("Cursor", home / '.cursor/mcp.json', 'mcpServers', 'context7', command),
+        ("Grok Build", home / '.cursor/mcp.json', 'mcpServers', 'context7', command),
         ("Zed", home / '.config/zed/settings.json', 'context_servers',
          'mcp-server-context7', command),
         ("VS Code", home / 'Library/Application Support/Code/User/mcp.json',

@@ -24,6 +24,7 @@ extend-glob = ["windows-packages.tsv", "app-groups.tsv"]
 [type.windows-packages.extend-identifiers]
 Canva = "Canva"
 canva = "canva"
+ImputNet = "ImputNet"
 
 [default.extend-words]
 IST = "IST"

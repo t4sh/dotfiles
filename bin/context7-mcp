@@ -6,7 +6,16 @@ set -euo pipefail
 
 SECRETS_ENV="${DOTFILES_SECRETS_DIR:-$HOME/.secrets}/config/env/context7.env"
 NODE_STABLE="${NODE_STABLE:-$HOME/.local/bin/node-stable}"
-NPX_STABLE="${NPX_STABLE:-$HOME/.local/bin/npx-stable}"
+if [[ -z "${NPX_STABLE:-}" ]]; then
+  NPX_STABLE="$HOME/.local/bin/npx-stable-real"
+  legacy_npx="$HOME/.local/bin/npx-stable"
+  # A pulled checkout may precede the one-time shim migration. Accept the
+  # previous link only when it still targets the pinned Node runtime's npx.
+  if [[ ! -e "$NPX_STABLE" && -L "$NODE_STABLE" && -L "$legacy_npx" &&
+        "$(readlink "$legacy_npx")" == "$(dirname "$(readlink "$NODE_STABLE")")/npx" ]]; then
+    NPX_STABLE="$legacy_npx"
+  fi
+fi
 
 if [[ ! -r "$SECRETS_ENV" ]]; then
   echo "context7-mcp: missing readable secrets file: $SECRETS_ENV" >&2

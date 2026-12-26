@@ -31,8 +31,16 @@ def snapshot(path):
         raise ValueError("includeCoAuthoredBy must be boolean")
     overrides = data.get(OVERRIDES, {})
     if not isinstance(overrides, dict) or not all(
-            type(k) is str and v in OVERRIDE_VALUES for k, v in overrides.items()):
+            type(k) is str and type(v) is str and v in OVERRIDE_VALUES for k, v in overrides.items()):
         raise ValueError("skillOverrides must map skill names to a listing mode")
+    # Private checkouts may carry additional defaults. The public snapshot has
+    # no private skill names; existing live choices still take precedence.
+    private_path = path.with_name("private-skill-overrides.json")
+    if private_path.exists():
+        private = read(private_path)
+        if not all(type(k) is str and type(v) is str and v in OVERRIDE_VALUES for k, v in private.items()):
+            raise ValueError("private skill overrides must map skill names to a listing mode")
+        data[OVERRIDES] = {**overrides, **private}
     return data
 
 

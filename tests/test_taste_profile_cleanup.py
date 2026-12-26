@@ -1,8 +1,9 @@
-"""A browser launch owns only the temporary profile it creates."""
+"""A Taste performance run owns only its own browser profile."""
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -13,44 +14,56 @@ NODE = str(STABLE_NODE) if STABLE_NODE.exists() else shutil.which("node")
 
 @unittest.skipUnless(NODE and os.name == "posix", "Requires Node and a POSIX process fixture")
 class TasteProfileCleanupTests(unittest.TestCase):
-    def test_launch_preserves_an_older_open_profile_and_cleans_its_own(self):
+    def test_perf_preserves_live_sibling_and_removes_stale_and_own_profiles(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
+            profiles = root / "profiles"
+            live = profiles / f"run-{os.getpid()}"
+            # This PID is outside the supported POSIX PID range.
+            stale = profiles / "run-2147483647"
+            live.mkdir(parents=True)
+            stale.mkdir()
+            sentinel = live / "sentinel"
+            sentinel.write_text("preserve")
+
             fake = root / "chrome"
-            fake.write_text("#!/bin/sh\nprintf 'DevTools listening on ws://fixture\\n' >&2\nexec /usr/bin/tail -f /dev/null\n")
-            fake.chmod(0o755)
-            fixture = root / "probe.mjs"
-            fixture.write_text('''
-import * as fs from 'node:fs';
-import {join} from 'node:path';
-import {pathToFileURL} from 'node:url';
-import assert from 'node:assert/strict';
-const {Browser} = await import(pathToFileURL(process.argv[2]));
-globalThis.WebSocket = class {
-  constructor() { queueMicrotask(() => this.onopen?.()); }
-  send(raw) { const {id} = JSON.parse(raw); queueMicrotask(() => this.onmessage?.({data: JSON.stringify({id, result:{}})})); }
-  close() {}
-};
-const profile = join(process.env.TASTE_SKILL_TMP, 'ad-chrome-older-active');
-fs.mkdirSync(profile);
-const lock = fs.openSync(join(profile, 'lockfile'), 'w+');
-fs.writeFileSync(join(profile, 'sentinel'), 'preserve');
-fs.utimesSync(profile, new Date(Date.now()-240000), new Date(Date.now()-240000));
-let browser;
-try {
-  browser = await Browser.launch();
-  assert.equal(fs.existsSync(join(profile, 'sentinel')), true, 'another active profile was deleted');
-} finally {
-  if (browser) await browser.close();
-  fs.closeSync(lock);
-}
-assert.equal(fs.existsSync(browser.dir), false, 'own profile was not cleaned');
+            fake.write_text(f"#!{sys.executable}\n" + r'''
+import json
+import os
+
+buffer = b""
+while chunk := os.read(3, 4096):
+    buffer += chunk
+    while b"\0" in buffer:
+        message, buffer = buffer.split(b"\0", 1)
+        request = json.loads(message)
+        method = request["method"]
+        response = {"id": request["id"], "result": {}}
+        if method == "Target.createTarget":
+            response["result"] = {"targetId": "fixture-target"}
+        elif method == "Target.attachToTarget":
+            response["result"] = {"sessionId": "fixture-session"}
+        elif method not in ("Browser.getVersion", "Browser.close"):
+            response = {"id": request["id"], "error": {"message": "fixture measurement stopped"}}
+        os.write(4, json.dumps(response).encode() + b"\0")
+        if method == "Browser.close":
+            raise SystemExit(0)
 ''')
-            module = Path(os.environ.get("TASTE_CDP_MODULE", ROOT / "agents/skills/design-taste-frontend/scripts/lib/cdp.mjs"))
-            result = subprocess.run([NODE, str(fixture), str(module)],
-                                    env={**os.environ, "CHROME_PATH": str(fake), "TASTE_SKILL_TMP": directory},
-                                    capture_output=True, text=True, timeout=15)
-            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            fake.chmod(0o755)
+            script = ROOT / "agents/skills/design-taste-frontend/scripts/perf.mjs"
+            env = {**os.environ, "CHROME_PATH": str(fake)}
+            env.pop("TASTE_SKILL_CHROME_PROFILE", None)
+            result = subprocess.run(
+                [NODE, str(script), "https://example.invalid", "--profile", str(profiles),
+                 "--w", "390", "--runs", "1"],
+                env=env, capture_output=True, text=True, timeout=15,
+            )
+            self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+            self.assertIn("fixture measurement stopped", result.stderr)
+            self.assertTrue(sentinel.is_file(), "another active profile was deleted")
+            self.assertEqual(sentinel.read_text(), "preserve")
+            self.assertFalse(stale.exists(), "an exited run's profile was left behind")
+            self.assertEqual(list(profiles.iterdir()), [live], "own profile was not cleaned")
 
 
 if __name__ == "__main__":

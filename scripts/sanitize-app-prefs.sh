@@ -11,7 +11,7 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 DOTFILES="${DOTFILES:-$(cd -- "$SCRIPT_DIR/.." && pwd -P)}"
 APPS="$DOTFILES/apps"
 # Literal tilde is written into portable Sublime settings; do not expand it here.
-NODE_DEFAULT="$(tr -d '[:space:]' < "$DOTFILES/.node-version" 2>/dev/null || printf 'v22.22.0')"
+NODE_DEFAULT="$(tr -d '[:space:]' < "$DOTFILES/.node-version" 2>/dev/null || printf 'v26.14.0')"
 # shellcheck disable=SC2088
 NVM_NODE_BIN="~/.nvm/versions/node/$NODE_DEFAULT/bin"
 NODE_STABLE="$HOME/.local/bin/node-stable"

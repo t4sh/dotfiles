@@ -5,12 +5,15 @@ $ErrorActionPreference = 'Stop'
 $tokens = $null; $parseErrors = $null
 $ast = [Management.Automation.Language.Parser]::ParseFile((Join-Path $Repository 'scripts/update-windows.ps1'), [ref]$tokens, [ref]$parseErrors)
 if ($parseErrors.Count) { throw $parseErrors[0] }
-if ($ast.Extent.Text -match 'update-windows-hermes\.ps1') { throw 'Automatic maintenance still invokes the blocked Hermes updater' }
+if ($ast.Extent.Text -match 'update-windows-hermes\.ps1') { throw 'Automatic maintenance still invokes the retired Hermes updater' }
 $topgradeConfig = Get-Content (Join-Path $Repository 'config/topgrade-windows.toml') -Raw
 if ($topgradeConfig -notmatch '(?s)disable\s*=\s*\[[^\]]*"opencode"') { throw 'Topgrade must leave the WinGet-managed OpenCode CLI to the package stage' }
 $opencodePackage = @(Import-Csv (Join-Path $Repository 'config/windows-packages.tsv') -Delimiter "`t" | Where-Object Key -EQ 'brew:opencode')
 if ($opencodePackage.Count -ne 1 -or $opencodePackage[0].Mode -ne 'native' -or $opencodePackage[0].Source -ne 'winget' -or $opencodePackage[0].Id -ne 'Anomaly.OpenCode') { throw 'OpenCode updates require the native Anomaly.OpenCode WinGet mapping' }
-if ($topgradeConfig -notmatch '(?s)disable\s*=\s*\[[^\]]*"hermes_agent"') { throw 'Topgrade would reintroduce automatic Hermes updates' }
+if ($topgradeConfig -notmatch '(?s)disable\s*=\s*\[[^\]]*"hermes_agent"') { throw 'Retired Hermes updater must remain disabled in Windows Topgrade' }
+if ($topgradeConfig -notmatch '(?s)disable\s*=\s*\[[^\]]*"github_cli_skills"') { throw 'Topgrade GitHub CLI skills updater must remain disabled' }
+if (-not $ast.Extent.Text.Contains("foreach (`$editor in @('code','grok-build')")) { throw 'Windows update policy must reconcile Grok Build and VS Code extensions' }
+if ($ast.Extent.Text -notmatch 'npx-stable\.cmd') { throw 'Windows skill refresh must use the guarded stable npx shim' }
 foreach ($name in @('WinGet applications','Topgrade apps and developer tools','TLDR pages','Repo-managed agent skills','Windows command paths')) {
     if (!$ast.Extent.Text.Contains("-Name '$name'")) { throw "Non-Hermes maintenance stage missing: $name" }
 }
@@ -40,6 +43,7 @@ if (-not $packageColor) { throw 'Package feedback color policy missing' }
 Invoke-Expression $packageColor.Extent.Text
 if ((Get-DotfilesPackageFeedbackColor -Status 'Installed') -ne [ConsoleColor]::Green) { throw 'Successful package status is not green' }
 if ((Get-DotfilesPackageFeedbackColor -Status 'Already installed') -ne [ConsoleColor]::Blue) { throw 'Informational package status is not blue' }
+if ((Get-DotfilesPackageFeedbackColor -Status 'Runtime update delegated to maintenance runner') -ne [ConsoleColor]::Blue) { throw 'Runtime delegation status is not informational' }
 if ((Get-DotfilesPackageFeedbackColor -Status 'Reboot required') -ne [ConsoleColor]::Yellow) { throw 'Reboot-required status is not yellow' }
 if ((Get-DotfilesPackageFeedbackColor -Status 'WinGet failed' -Failed) -ne [ConsoleColor]::Red) { throw 'Failed package status is not red' }
 $tldrAst = [Management.Automation.Language.Parser]::ParseFile((Join-Path $Repository 'scripts/lib/windows-tldr.ps1'), [ref]$tokens, [ref]$parseErrors)
@@ -131,3 +135,58 @@ if ([Console]::OutputEncoding.CodePage -ne 437) { throw 'Topgrade success change
 if ($env:NO_COLOR -cne $originalNoColor) { throw 'Topgrade success did not restore NO_COLOR' }
 [Console]::OutputEncoding = $originalEncoding
 Write-Output 'PASS: actual updater action preserves failure logs, exit status, duration, and success.'
+
+# Exercise nested CMD resolution with an oversized, entirely existing PATH.
+. (Join-Path $Repository 'scripts/lib/windows-common.ps1')
+$voltaFunction = $ast.Find({ param($node) $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Update-DotfilesVoltaPackages' }, $true)
+if (-not $voltaFunction) { throw 'Scoped Volta package updater missing' }
+Invoke-Expression $voltaFunction.Extent.Text
+if ($topgradeConfig -notmatch '(?s)disable\s*=\s*\[[^\]]*"volta_packages"') { throw 'Topgrade still owns Volta updates' }
+if (!$ast.Extent.Text.Contains("-Name 'Volta packages'")) { throw 'Outer Volta stage missing' }
+$voltaFixture = Join-Path $env:TEMP ('dotfiles-volta-' + [guid]::NewGuid().ToString('N'))
+$savedPath = $env:Path
+try {
+    [IO.Directory]::CreateDirectory($voltaFixture) | Out-Null
+    Write-DotfilesText (Join-Path $voltaFixture 'node.cmd') "@echo off`r`nexit /b 0`r`n"
+    $paths = foreach ($i in 1..60) {
+        $directory = Join-Path $voltaFixture (([string]$i) + ('x' * 110))
+        [IO.Directory]::CreateDirectory($directory).FullName
+    }
+    $env:Path = (@($voltaFixture) + @($paths)) -join ';'
+    $longPath = $env:Path
+    & "$env:SystemRoot/System32/cmd.exe" /d /c 'node --version' *> $null
+    if ($LASTEXITCODE -eq 0) { throw 'Oversized CMD PATH fixture did not reproduce lost node resolution' }
+    function Get-Command($Name, $CommandType, $ErrorAction) { [pscustomobject]@{Source=(Join-Path $voltaFixture $Name)} }
+    $script:voltaCalls = [Collections.Generic.List[string]]::new()
+    $script:voltaFail = $false
+    function Invoke-DotfilesNative($File, $Arguments) {
+        if ($Arguments[0] -eq 'list') {
+            'runtime node@26.14.0 (default)'
+            'package @fixture/scoped@1.0.0 / scoped / node@26.14.0 npm@built-in (default)'
+            'package plain@1.0.0 / plain / node@26.14.0 npm@built-in (default)'
+            return
+        }
+        $script:voltaCalls.Add($Arguments -join ' ')
+        & "$env:SystemRoot/System32/cmd.exe" /d /c 'node --version' *> $null
+        if ($LASTEXITCODE -ne 0) { throw 'Nested npm/CMD could not resolve node' }
+        if ($script:voltaFail) { throw 'fixture install failure' }
+    }
+    Update-DotfilesVoltaPackages -DryRun
+    if ($voltaCalls.Count -or $env:Path -cne $longPath) { throw 'Volta preview changed state' }
+    Update-DotfilesVoltaPackages
+    if (($voltaCalls -join '|') -cne 'install @fixture/scoped|install plain') { throw 'Installed package scope or scoped-name parsing changed' }
+    if ($env:Path -cne $longPath) { throw 'Successful Volta update changed caller PATH' }
+    $script:voltaFail = $true
+    $caught = $false
+    try { Update-DotfilesVoltaPackages } catch { $caught = $_.Exception.Message -eq 'fixture install failure' }
+    if (-not $caught -or $env:Path -cne $longPath) { throw 'Volta failure was hidden or caller PATH was not restored' }
+} finally {
+    $env:Path = $savedPath
+    Remove-Item Function:\Get-Command,Function:\Invoke-DotfilesNative -ErrorAction SilentlyContinue
+    $cleanupPath = [IO.Path]::GetFullPath($voltaFixture)
+    $tempRoot = [IO.Path]::GetFullPath($env:TEMP).TrimEnd('\','/') + [IO.Path]::DirectorySeparatorChar
+    if (-not $cleanupPath.StartsWith($tempRoot, [StringComparison]::OrdinalIgnoreCase) -or
+        (Split-Path $cleanupPath -Leaf) -notmatch '^dotfiles-volta-[0-9a-f]{32}$') { throw 'Unsafe Volta fixture cleanup path' }
+    Remove-Item -LiteralPath $cleanupPath -Recurse -Force
+}
+Write-Output 'PASS: Volta nested CMD resolution, installed package scope, preview, failure propagation and process PATH restoration.'

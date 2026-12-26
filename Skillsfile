@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Skillsfile — declarative global skill manifest (Brewfile pattern).
 #
-# GENERATED 2026-12-08T19:09:01+05:30 from agents/.skill-lock.json by
+# GENERATED 2026-12-26T15:54:01+05:30 from agents/.skill-lock.json by
 # scripts/gen-skillsfile.py — DO NOT EDIT BY HAND. To change skills:
 #   ~/.local/bin/npx-stable skills add ... --agent codex   then   make skills-manifest
 #   (regenerates Skillsfile + agents/skills/README.md)
 #
 # Explicit upstream refresh: make skills-update   (or: bash Skillsfile)
-# 154 skills — 40 refreshable github sources + 1 local + 4 held.
+# 176 skills — 45 refreshable github sources + 1 local + 0 held.
 # Exceptional refresh holds, if any, live in config/skills-refresh-holds.json.
 #
 # Prereqs (fresh Mac): node + git + GitHub auth (SSH/gh) must be set
@@ -33,6 +33,11 @@ finish_refresh() {
     [[ "$status" -ne 0 ]] || status=1
     exit "$status"
   fi
+  if ! "${PYTHON_BIN:-python3}" "$DOTFILES_ROOT/scripts/skill_holds.py"; then
+    printf "Hold verification failed; pre-refresh lock retained at %s\n" "$LOCK_SNAPSHOT" >&2
+    [[ "$status" -ne 0 ]] || status=1
+    exit "$status"
+  fi
   rm -f -- "$LOCK_SNAPSHOT"
   exit "$status"
 }
@@ -53,11 +58,6 @@ update_skill_source() {
   fi
 }
 
-printf '%s\n' 'HOLD: Leonxlnx/taste-skill / design-taste-frontend: Retain the last safe upstream snapshot: Taste 2.5 perf.mjs deletes every sibling run-N browser profile before launch, including active runs. Reproduced with a disposable profile fixture on 2026-11-05. Refresh only after upstream limits cleanup to the current run and the profile-isolation regression passes.'
-printf '%s\n' 'HOLD: shadcn-ui/ui / shadcn: Refresh manually so the upstream snapshot, lock entry and required resource checksums change together.'
-printf '%s\n' 'HOLD: nextlevelbuilder/ui-ux-pro-max-skill / ui-ux-pro-max: Keep the last verified snapshot until upstream CJK alias matching stops treating power-provider outage queries as e-commerce. Recheck the unrelated compound and common CJK aliases before releasing the hold: https://github.com/nextlevelbuilder/ui-ux-pro-max-skill/pull/630'
-printf '%s\n' 'HOLD: vercel-labs/agent-skills / vercel-composition-patterns: Retain the complete pinned source snapshot: the skills installer intentionally excludes build metadata.json on refresh; update this skill manually with its supplemental resource record. Track complete-source installation support: https://github.com/vercel-labs/skills/issues/1241#issuecomment-6297286979'
-
 echo "Checking skills from source: ComposioHQ/awesome-claude-skills"
 update_skill_source "$NPX" skills add ComposioHQ/awesome-claude-skills --skill file-organizer -g -y --agent codex
 
@@ -70,17 +70,21 @@ update_skill_source "$NPX" skills add GoogleChrome/modern-web-guidance --skill m
 echo "Checking skills from source: Leonxlnx/imagegen-skills"
 update_skill_source "$NPX" skills add Leonxlnx/imagegen-skills --skill brandkit imagegen-frontend-mobile imagegen-frontend-web -g -y --agent codex
 
+echo "Checking skills from source: Leonxlnx/taste-skill"
+update_skill_source "$NPX" skills add Leonxlnx/taste-skill --skill design-taste-frontend -g -y --agent codex
+
 echo "Checking skills from source: NVIDIA/SkillSpector"
 update_skill_source "$NPX" skills add NVIDIA/SkillSpector --skill skill-inspector -g -y --agent codex
 
 echo "Checking skills from source: Nutlope/hallmark"
 update_skill_source "$NPX" skills add Nutlope/hallmark --skill hallmark -g -y --agent codex
+"${PYTHON_BIN:-python3}" "$DOTFILES_ROOT/scripts/gen-skillsfile.py" --sync-hallmark
 
 echo "Checking skills from source: Owl-Listener/designer-skills"
 update_skill_source "$NPX" skills add Owl-Listener/designer-skills --skill design-token-audit -g -y --agent codex
 
 echo "Checking skills from source: anthropics/knowledge-work-plugins"
-update_skill_source "$NPX" skills add anthropics/knowledge-work-plugins --skill architecture debug deploy-checklist design-handoff design-system documentation research-synthesis system-design tech-debt user-research -g -y --agent codex
+update_skill_source "$NPX" skills add anthropics/knowledge-work-plugins --skill architecture data-visualization debug deploy-checklist design-handoff design-system documentation research-synthesis sql-queries statistical-analysis system-design tech-debt user-research -g -y --agent codex
 
 echo "Checking skills from source: anthropics/skills"
 update_skill_source "$NPX" skills add anthropics/skills --skill canvas-design frontend-design theme-factory -g -y --agent codex
@@ -98,7 +102,7 @@ echo "Checking skills from source: cerico/macfair"
 update_skill_source "$NPX" skills add cerico/macfair --skill creative-design -g -y --agent codex
 
 echo "Checking skills from source: cloudflare/skills"
-update_skill_source "$NPX" skills add cloudflare/skills --skill agents-sdk basin cf-cli cloudflare cloudflare-app-bootstrap cloudflare-email-service cloudflare-one cloudflare-one-migrations durable-objects frameworks-on-cloudflare gateway-workers k2 nextjs-on-cloudflare sandbox-migrate-to-next sandbox-next sandbox-stable turnstile-spin web-perf workers-best-practices workers-development workers-profiling wrangler -g -y --agent codex
+update_skill_source "$NPX" skills add cloudflare/skills --skill agents-sdk artifacts basin cf-cli cloudflare cloudflare-app-bootstrap cloudflare-email-service cloudflare-one cloudflare-one-migrations durable-objects flagship frameworks-on-cloudflare gateway-workers k2 nextjs-on-cloudflare sandbox-migrate-to-next sandbox-next sandbox-stable turnstile-spin web-perf workers-best-practices workers-development workers-profiling wrangler -g -y --agent codex
 
 echo "Checking skills from source: coreyhaines31/marketingskills"
 update_skill_source "$NPX" skills add coreyhaines31/marketingskills --skill copywriting marketing-psychology seo-audit -g -y --agent codex
@@ -106,8 +110,11 @@ update_skill_source "$NPX" skills add coreyhaines31/marketingskills --skill copy
 echo "Checking skills from source: echris6/motion-video-kit"
 update_skill_source "$NPX" skills add echris6/motion-video-kit --skill business-motion-film -g -y --agent codex
 
+echo "Checking skills from source: elyx-design/agents"
+update_skill_source "$NPX" skills add elyx-design/agents --skill elyx elyx-code -g -y --agent codex
+
 echo "Checking skills from source: emilkowalski/skills"
-update_skill_source "$NPX" skills add emilkowalski/skills --skill animation-vocabulary apple-design emil-design-eng find-animation-opportunities improve-animations pick-ui-library review-animations -g -y --agent codex
+update_skill_source "$NPX" skills add emilkowalski/skills --skill animation-performance animation-vocabulary apple-design break-ui choreograph emil-design-eng find-animation-opportunities fix-layout-shift gestures improve-animations interrupt-ui learn-taste mobile-native pick-ui-library remove-animations review-animations ui-research -g -y --agent codex
 
 echo "Checking skills from source: firebenders/sync-figma-token-skill"
 update_skill_source "$NPX" skills add firebenders/sync-figma-token-skill --skill sync-figma-token -g -y --agent codex
@@ -118,11 +125,14 @@ update_skill_source "$NPX" skills add github/awesome-copilot --skill git-commit 
 echo "Checking skills from source: gustavo-fior/craft"
 update_skill_source "$NPX" skills add gustavo-fior/craft --skill craft-design-engineering -g -y --agent codex
 
+echo "Checking skills from source: ibelick/skills"
+update_skill_source "$NPX" skills add ibelick/skills --skill component-canvas create-design-md device-frames find-references -g -y --agent codex
+
 echo "Checking skills from source: index-how/vocabulary"
 update_skill_source "$NPX" skills add index-how/vocabulary --skill vocabulary -g -y --agent codex
 
 echo "Checking skills from source: jakubkrehel/skills"
-update_skill_source "$NPX" skills add jakubkrehel/skills --skill afk better-accessibility better-colors better-interface better-layout better-motion better-typography better-ui better-writing explain-interface interface-review state-machine variant -g -y --agent codex
+update_skill_source "$NPX" skills add jakubkrehel/skills --skill afk better-accessibility better-colors better-interface better-layout better-motion better-typography better-ui better-writing break build-design explain-interface interface-review state-machine variant viewport-audit -g -y --agent codex
 
 echo "Checking skills from source: julianoczkowski/designer-skills"
 update_skill_source "$NPX" skills add julianoczkowski/designer-skills --skill design-tokens -g -y --agent codex
@@ -131,7 +141,7 @@ echo "Checking skills from source: lucasmarkes/hairline"
 update_skill_source "$NPX" skills add lucasmarkes/hairline --skill hairline-adopt hairline-create -g -y --agent codex
 
 echo "Checking skills from source: mattpocock/skills"
-update_skill_source "$NPX" skills add mattpocock/skills --skill ask-matt claude-handoff code-review codebase-design diagnosing-bugs domain-modeling git-guardrails-claude-code grill-me grill-with-docs grilling handoff implement improve-codebase-architecture loop-me migrate-to-shoehorn prototype research scaffold-exercises setup-matt-pocock-skills setup-pre-commit setup-ts-deep-modules tdd teach to-questionnaire to-spec to-tickets triage wait-what wayfinder wizard writing-beats writing-for-agents writing-fragments writing-shape -g -y --agent codex
+update_skill_source "$NPX" skills add mattpocock/skills --skill ask-matt claude-handoff code-review codebase-design diagnosing-bugs domain-modeling git-guardrails-claude-code grill-me grill-with-docs grilling handoff implement improve-codebase-architecture loop-me migrate-to-shoehorn prototype research scaffold-exercises setup-matt-pocock-skills setup-ts-deep-modules tdd teach to-questionnaire to-spec to-tickets triage wait-what wayfinder wizard writing-beats writing-for-agents writing-fragments writing-shape -g -y --agent codex
 
 echo "Checking skills from source: mblode/agent-skills"
 update_skill_source "$NPX" skills add mblode/agent-skills --skill ui-animation -g -y --agent codex
@@ -141,6 +151,9 @@ update_skill_source "$NPX" skills add mickadesign/fluid-functionalism --skill fl
 
 echo "Checking skills from source: mindmorass/reflex"
 update_skill_source "$NPX" skills add mindmorass/reflex --skill pdf-harvester -g -y --agent codex
+
+echo "Checking skills from source: nextlevelbuilder/ui-ux-pro-max-skill"
+update_skill_source "$NPX" skills add nextlevelbuilder/ui-ux-pro-max-skill --skill ui-ux-pro-max -g -y --agent codex
 
 echo "Checking skills from source: nodnarbnitram/claude-code-extensions"
 update_skill_source "$NPX" skills add nodnarbnitram/claude-code-extensions --skill tauri-v2 -g -y --agent codex
@@ -154,20 +167,32 @@ update_skill_source "$NPX" skills add openai/skills --skill playwright skill-cre
 echo "Checking skills from source: pbakaus/impeccable"
 update_skill_source "$NPX" skills add pbakaus/impeccable --skill impeccable -g -y --agent codex
 
+echo "Checking skills from source: shadcn-ui/ui"
+update_skill_source "$NPX" skills add shadcn-ui/ui --skill shadcn -g -y --agent codex
+"${PYTHON_BIN:-python3}" "$DOTFILES_ROOT/scripts/gen-skillsfile.py" --sync-shadcn
+
 echo "Checking skills from source: shadcn/improve"
 update_skill_source "$NPX" skills add shadcn/improve --skill improve -g -y --agent codex
 
 echo "Checking skills from source: t4sh/skills4sh"
-update_skill_source "$NPX" skills add t4sh/skills4sh --skill agent-memory code-to-figma discord-harvest eleventy-nunjucks figma-to-code init-rulebook localhost-screenshots skill-architect -g -y --agent codex
+update_skill_source "$NPX" skills add t4sh/skills4sh --skill agent-memory discord-harvest eleventy-nunjucks init-rulebook localhost-screenshots skill-architect -g -y --agent codex
 
 echo "Checking skills from source: typesafe-ai/skills"
 update_skill_source "$NPX" skills add typesafe-ai/skills --skill typesafe-ai -g -y --agent codex
 
 echo "Checking skills from source: vercel-labs/agent-browser"
-update_skill_source "$NPX" skills add vercel-labs/agent-browser --skill agent-browser -g -y --agent codex
+update_skill_source "$NPX" skills add vercel-labs/agent-browser --skill agent-browser technical-writer -g -y --agent codex
 
 echo "Checking skills from source: vercel-labs/agent-skills"
-update_skill_source "$NPX" skills add vercel-labs/agent-skills --skill web-design-guidelines -g -y --agent codex
+(
+  previous="$(mktemp "${TMPDIR:-/tmp}/dotfiles-vercel.XXXXXXXXXX")"
+  trap 'rm -f -- "$previous"' EXIT
+  cp -- "$DOTFILES_ROOT/agents/skills/vercel-composition-patterns/metadata.json" "$previous"
+  status=0
+  update_skill_source "$NPX" skills add vercel-labs/agent-skills --skill vercel-composition-patterns web-design-guidelines -g -y --agent codex || status=$?
+  "${PYTHON_BIN:-python3}" "$DOTFILES_ROOT/scripts/gen-skillsfile.py" --sync-vercel "$previous" "$status"
+  exit "$status"
+)
 
 echo "Checking skills from source: vercel-labs/skills"
 update_skill_source "$NPX" skills add vercel-labs/skills --skill find-skills -g -y --agent codex

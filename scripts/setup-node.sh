@@ -23,4 +23,5 @@ nvm install "$NODE_PINNED"
 NODE_RESOLVED="$(nvm version "$NODE_PINNED")"
 [[ "$NODE_RESOLVED" != "N/A" && -n "$NODE_RESOLVED" ]] || die "Node install failed: $NODE_PINNED"
 nvm use --silent "$NODE_PINNED" >/dev/null
+nvm alias default "$NODE_RESOLVED" >/dev/null
 printf '  ✓ Node %s active\n' "$NODE_RESOLVED"

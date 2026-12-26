@@ -670,16 +670,24 @@ for src in "${MANIFEST_PATHS[@]}"; do
   if the vault was full, prune or resize before retrying (see check_vault_space hints above)"
   fi
   if (( PERSISTENT )); then
-    comparison="$(rsync -aLnc --delete --no-devices --no-specials --itemize-changes \
+    # Let rsync check the transfer set and metadata with the same filters as
+    # the copy. Apple's rsync cannot checksum a source file through a symlink.
+    comparison="$(rsync -aLn --delete --no-devices --no-specials --itemize-changes \
       --out-format='DOTFILES_VERIFY:%i' \
       "${RSYNC_EXCLUDES[@]}" \
       "$source_path" "$destination/")" || die "snapshot copy verification failed"
-    # openrsync also writes "skipping non-regular file" notices to stdout.
-    # Only tagged itemized changes indicate drift. --quiet would hide real
-    # changes too, so filter the notices instead; omit filenames from diagnostics.
-    comparison="$(printf '%s\n' "$comparison" | sed -n '/^DOTFILES_VERIFY:/p')"
-    [[ -z "$comparison" ]] || printf '%s\n' "$comparison" >&2
-    [[ -z "$comparison" ]] || die "source changed or snapshot copy differs; existing vault preserved"
+    # openrsync tags itemized changes but emits deletions separately. Ignore
+    # notices about skipped special files and keep filenames out of diagnostics.
+    if grep -Eq '^DOTFILES_VERIFY:|^\*deleting ' <<< "$comparison"; then
+      die "source changed or snapshot copy differs; existing vault preserved"
+    fi
+    copied="$destination"
+    if [[ "$source_path" != */ ]]; then copied="$destination/${src##*/}"; fi
+    # An explicitly excluded or special manifest item produces no copy.
+    if [[ -e "$copied" || -L "$copied" ]]; then
+      python3 "$SCRIPT_DIR/vault-integrity.py" check-copy "$copied" --source "$src" || \
+        die "source changed or snapshot copy differs; existing vault preserved"
+    fi
   fi
   COUNT=$((COUNT + 1))
 done
@@ -759,7 +767,9 @@ if (( PERSISTENT )); then
   PUBLISH_PARTIAL="$DEST/.DotfilesSecrets.dmg.partial"
   info "publishing encrypted vault"
   copy_vault_image "$WORK/DotfilesSecrets.dmg" "$PUBLISH_PARTIAL"
-  chmod 600 "$PUBLISH_PARTIAL"
+  # Finder gets a read-only image. The next backup writes a fresh local copy.
+  chmod 400 "$PUBLISH_PARTIAL"
+  [[ "$(/usr/bin/stat -f '%Lp' "$PUBLISH_PARTIAL")" == 400 ]] || die "destination did not preserve vault mode 0400"
   [[ "$(shasum -a 256 "$PUBLISH_PARTIAL" | awk '{print $1}')" == "$(shasum -a 256 "$WORK/DotfilesSecrets.dmg" | awk '{print $1}')" ]] || die "published copy checksum mismatch"
   mv -f "$PUBLISH_PARTIAL" "$FINAL_VAULT"
   PUBLISH_PARTIAL=""

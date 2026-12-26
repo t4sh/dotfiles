@@ -1,36 +1,39 @@
 # Design system, typography, and writing routing contract
 
-Load this reference for design systems, tokens, reusable component libraries, palettes, reusable type/copy authorities, font research, or conversion copy.
+Load for reusable design authorities, design corrections, font research, or conversion copy.
 
 ## Select system or content mode
 
-Reusable authorities, libraries, tokens, and palettes use system mode; font research and conversion copy use content mode. Applied screen copy or typography belongs to the interface design route. A one-off content change stays with its narrow consumer.
+Reusable authorities, libraries, tokens, palettes and corrections use system mode. Font research and conversion copy use content mode. Applied screen copy or typography belongs to the interface design route. A one-off content change stays with its narrow consumer.
 
 ## Design systems and tokens
 
-1. **Inspect.** Read project design authorities, tokens, components, and representative consumers. Done when coverage, drift, and constraints can be named.
-2. **Select.** Choose one route and artifact. Done when its boundary and acceptance criteria are explicit.
-3. **Execute.** Change the owning system rather than isolated consumers. Done when the requested scope is covered without a parallel authority.
-4. **Verify.** Check the artifact against its source and representative consumers. Use [Frontend verification](../24-frontend-verification.md) when rendered components change. Done when evidence is recorded or unavailable checks have an executable handoff.
+1. **Inspect.** Read authorities, tokens, components, and consumers. Identify drift and constraints.
+2. **Select.** Choose one artifact with acceptance criteria.
+3. **Execute.** Update the owning system within scope.
+4. **Verify.** Check consumers. Use [Frontend verification](../24-frontend-verification.md) for rendered changes. Record evidence or an executable handoff.
 
 | Request | Primary owner |
 | --- | --- |
 | Audit, document, or extend an entire component system | `design-system` |
 | Measure hard-coded values, token adoption, duplicates, deprecations, or gaps | `design-token-audit` |
 | Extract starter tokens from a public URL | `extract-design-system` |
+| Reconstruct a standalone DESIGN.md from a product repository or public website | `create-design-md` |
 | Generate portable CSS, JSON, or theme tokens | `design-tokens` |
-| Implement a Tailwind CSS v4 component library or migrate Tailwind v3 → v4 | `tailwind-design-system` |
+| Implement Tailwind v4 tokens/component libraries or migrate v3 → v4 | `tailwind-design-system` |
+| Explicit code↔Figma token synchronization/drift | `sync-figma-token` — dry-run and approval before writes |
 | Generate or assess only palettes, contrast, gamut, or color semantics | `better-colors` |
+| Capture session design corrections as project rules or checks | `learn-taste` — explicit invocation only |
 
-Audit the reusable system with `design-system` and a rendered screen or flow with `better-interface`. Use `design-token-audit` for quantitative inventory, `extract-design-system` for public website evidence, `design-tokens` for portable output, and `tailwind-design-system` for Tailwind v4 implementation. Load the interface design route only when the request also requires a screen or flow artifact.
+Use `better-interface` for rendered audits. Preserve DESIGN.md schema and memory policy. Write learned rules only with approval. Sync an existing Impeccable sidecar through its owning workflow.
+
+Tailwind v4 uses existing [@theme conventions](https://tailwindcss.com/docs/theme). The design-tokens tailwind.config guidance applies to compatible legacy configurations. Preserve project token formats and supported modes.
 
 Required artifact: a system audit, token package, working library or migration, or palette specification with verification evidence.
 
 In design-token-audit, resolve upstream design-token references to installed `design-tokens`; follow normal routing.
 
 ## Typography and writing
-
-This route owns reusable type/copy authorities, font research, and conversion copy — not applied screen copy or typography.
 
 - Use `design-system` for reusable type/copy authorities.
 - Use `web-typography` for typeface evaluation, pairing research, licensing, loading, subsetting, and payloads.

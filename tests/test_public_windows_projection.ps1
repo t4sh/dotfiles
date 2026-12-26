@@ -28,6 +28,7 @@ try {
     ) -join ''
     $manifest = Join-Path $config 'windows-packages.tsv'
     [IO.File]::WriteAllText($manifest, $header + $rows, $encoding)
+    [IO.File]::WriteAllText((Join-Path $config 'retired-mas-ids.tsv'), '', $encoding)
 
     . (Join-Path $root 'scripts/lib/windows-packages.ps1')
     $publicPackages = @(Get-DotfilesWindowsPackages -Root $root)
@@ -115,6 +116,7 @@ function Invoke-DotfilesNative {
         New-Item -ItemType Directory -Path $deskflowConfig -Force | Out-Null
         $deskflowManifest = "Key`tMode`tSource`tId`tNote`n" + "cask:deskflow/tap/deskflow`tnative`twinget`tDeskflow.Deskflow`tFixture disposition`n"
         [IO.File]::WriteAllText((Join-Path $deskflowConfig 'windows-packages.tsv'), $deskflowManifest, $encoding)
+        [IO.File]::WriteAllText((Join-Path $deskflowConfig 'retired-mas-ids.tsv'), '', $encoding)
         [IO.File]::WriteAllText((Join-Path $deskflowConfig 'app-groups.tsv'), "Key`tGroup`ncask:deskflow/tap/deskflow`tessentials`n", $encoding)
         $global:DeskflowInstaller = Join-Path $deskflowScripts 'install-windows-packages.ps1'
         $global:DeskflowFixtureRoot = $deskflowRoot

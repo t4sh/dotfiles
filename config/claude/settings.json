@@ -5,15 +5,21 @@
   },
   "includeCoAuthoredBy": false,
   "skillOverrides": {
+    "agentation-self-driving": "name-only",
+    "apple-design": "name-only",
     "aside-browser": "name-only",
     "basin": "name-only",
+    "break-ui": "name-only",
+    "build-design": "name-only",
     "business-motion-film": "name-only",
     "cloudflare-one-migrations": "name-only",
     "craft-design-engineering": "name-only",
+    "create-design-md": "name-only",
     "creative-design": "name-only",
     "debug": "name-only",
     "defuddle": "name-only",
     "emil-design-eng": "name-only",
+    "fluid-functionalism": "name-only",
     "gateway-workers": "name-only",
     "hallmark": "name-only",
     "imagegen-frontend-mobile": "name-only",
@@ -32,6 +38,11 @@
     "sandbox-stable": "name-only",
     "skill-creator": "name-only",
     "skill-inspector": "name-only",
-    "ui-ux-pro-max": "name-only"
+    "stageshow": "name-only",
+    "top-design": "name-only",
+    "ui-animation": "name-only",
+    "ui-ux-pro-max": "name-only",
+    "vocabulary": "name-only",
+    "web-design-guidelines": "name-only"
   }
 }

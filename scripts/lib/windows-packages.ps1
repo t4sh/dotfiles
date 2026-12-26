@@ -55,11 +55,13 @@ function Convert-DotfilesInstalledWinGetVersion([string]$Version) {
 function Get-DotfilesWindowsPackages {
     param([string]$Root = (Split-Path (Split-Path $PSScriptRoot)))
     $rows = @(Import-Csv -LiteralPath (Join-Path $Root 'config\windows-packages.tsv') -Delimiter "`t")
+    $retiredPackages = @(Get-DotfilesRetiredWindowsPackageKeys $Root)
     $seen = @{}
     foreach ($row in $rows) {
         if ($seen.ContainsKey($row.Key)) { throw "Duplicate Windows mapping: $($row.Key)" }
         if ($row.Mode -notin @('native','runtime','portable','manual','excluded','macos-only') -or -not $row.Note) { throw "Invalid Windows mapping: $($row.Key)" }
         if ($row.Mode -eq 'native' -and ($row.Source -notin @('winget','msstore') -or -not $row.Id)) { throw "Invalid native package: $($row.Key)" }
+        if ($row.Mode -eq 'native' -and "$($row.Source):$($row.Id)" -in $retiredPackages) { throw "Retired Windows package in manifest: $($row.Source):$($row.Id)" }
         if ($row.Mode -eq 'runtime' -and ($row.Source -notin @('uv','volta') -or -not $row.Id)) { throw "Invalid runtime package: $($row.Key)" }
         if ($row.Mode -eq 'portable' -and ($row.Key -ne 'brew:glab' -or $row.Source -ne 'gitlab-release' -or $row.Id -ne 'GLab.GLab')) { throw "Invalid portable package: $($row.Key)" }
         $seen[$row.Key] = $row
@@ -78,8 +80,22 @@ function Get-DotfilesWindowsPackages {
     }
     return $rows
 }
+function Get-DotfilesRetiredWindowsPackageKeys([string]$Root) {
+    $manifest = Join-Path $Root 'config/retired-mas-ids.tsv'
+    foreach ($line in Get-Content -LiteralPath $manifest) {
+        $key = ($line -split "`t", 2)[0]
+        if ($key -match '^(winget|msstore):') { $key }
+    }
+}
+function Assert-DotfilesWinGetRetirementHolds {
+    param([hashtable]$Inventory, [string]$Root)
+    $installed = @(Get-DotfilesRetiredWindowsPackageKeys $Root | Where-Object { $Inventory.ContainsKey($_) })
+    if ($installed.Count) {
+        throw "Whole-machine WinGet upgrades would update retired packages: $($installed -join ', '). Run dot upgrade for manifest-scoped maintenance."
+    }
+}
 function Get-DotfilesWindowsInventory {
-    param([switch]$ReadOnly)
+    param([switch]$ReadOnly, [switch]$IncludeRetiredStore)
     $file = Join-Path ([IO.Path]::GetTempPath()) ('dotfiles-inventory-'+[guid]::NewGuid().ToString('N')+'.json')
     try {
         [string[]]$agreementArgs = @()
@@ -92,14 +108,19 @@ function Get-DotfilesWindowsInventory {
             foreach ($package in $source.Packages) { $result[$source.SourceDetails.Name+':'+$package.PackageIdentifier] = $package.Version }
         }
         # Export can omit a Store app that exact-ID `list` recognizes (Perplexity).
-        # Check only declared Store IDs missing from export; never infer identity by name.
-        foreach ($package in (Get-DotfilesWindowsPackages | Where-Object { $_.Mode -eq 'native' -and $_.Source -eq 'msstore' } | Sort-Object Id -Unique)) {
-            $key='msstore:'+$package.Id
+        $storeKeys = @(Get-DotfilesWindowsPackages | Where-Object { $_.Mode -eq 'native' -and $_.Source -eq 'msstore' } |
+            ForEach-Object { 'msstore:' + $_.Id })
+        if ($IncludeRetiredStore) {
+            $root = Split-Path (Split-Path $PSScriptRoot)
+            $storeKeys += @(Get-DotfilesRetiredWindowsPackageKeys $root | Where-Object { $_ -like 'msstore:*' })
+        }
+        foreach ($key in ($storeKeys | Sort-Object -Unique)) {
             if ($result.ContainsKey($key)) { continue }
-            & winget.exe list --id $package.Id --exact --source msstore @agreementArgs --disable-interactivity *> $null
+            $id = $key.Substring('msstore:'.Length)
+            & winget.exe list --id $id --exact --source msstore @agreementArgs --disable-interactivity *> $null
             $code=$LASTEXITCODE
             if ($code -eq 0) { $result[$key]='Installed; version omitted from export' }
-            elseif ($code -ne -1978335212) { throw "WinGet Store inventory failed for $($package.Id) (exit $code)" }
+            elseif ($code -ne -1978335212) { throw "WinGet Store inventory failed for $id (exit $code)" }
         }
         return $result
     } finally { if (Test-Path -LiteralPath $file) { Remove-Item -LiteralPath $file } }

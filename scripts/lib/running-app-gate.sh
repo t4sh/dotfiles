@@ -26,6 +26,7 @@
 RESTORE_APPS_TO_REOPEN=()
 RESTORE_APPS_DEFERRED=()
 RESTORE_OPEN_BIN="${DOTFILES_OPEN_BIN:-/usr/bin/open}"
+GROK_BUILD_BUNDLE_ID=com.todesktop.230313mzl4w4u92
 # Cached host-editor result. State is exact, none, or ambiguous; the latter
 # fails closed for both supported Code-family editors.
 RESTORE_HOST_EDITOR_RESOLVED=""
@@ -50,8 +51,12 @@ append_deferred_unique() {
 
 # Returns 0 when running, 1 when not running, and 2 when detection failed.
 app_is_running() {
-  local app_name="$1" result
-  if ! result="$(osascript -e "application \"$app_name\" is running" 2>/dev/null)"; then
+  local app_name="$1" result application
+  application="application \"$app_name\""
+  if [[ "$app_name" == "Grok Build" ]]; then
+    application="application id \"$GROK_BUILD_BUNDLE_ID\""
+  fi
+  if ! result="$(osascript -e "$application is running" 2>/dev/null)"; then
     return 2
   fi
   case "$result" in
@@ -91,7 +96,7 @@ restore_resolve_host_editor() {
 
   local askpass="${VSCODE_GIT_ASKPASS_MAIN:-${VSCODE_ASKPASS_MAIN:-}}"
   case "$askpass" in
-    *Cursor.app*|*"/Cursor/"*)
+    *"Grok Build.app"*|*Cursor.app*|*"/Cursor/"*)
       RESTORE_HOST_EDITOR_RESOLVED="Cursor"
       RESTORE_HOST_EDITOR_STATE="exact"
       return 0
@@ -107,7 +112,7 @@ restore_resolve_host_editor() {
     local args=""
     args="$(ps -p "$VSCODE_PID" -o args= 2>/dev/null || true)"
     case "$args" in
-      *Cursor.app*|*"/Cursor/"*)
+      *"Grok Build.app"*|*Cursor.app*|*"/Cursor/"*)
         RESTORE_HOST_EDITOR_RESOLVED="Cursor"
         RESTORE_HOST_EDITOR_STATE="exact"
         return 0
@@ -135,6 +140,20 @@ restore_host_editor_name() {
 # is ambiguous and quitting either could terminate this restore.
 is_restore_host_app() {
   local app_name="$1"
+  [[ "$app_name" != "Grok Build" ]] || app_name="Cursor"
+  if [[ "$app_name" == "Elyx" ]]; then
+    # Elyx can launch agent shells from its integrated workspace. Check both
+    # an explicit terminal identity and the executable paths of shell ancestors.
+    case "${TERM_PROGRAM:-}" in Elyx|elyx) return 0 ;; esac
+    local pid="$$" parent executable
+    while [[ "$pid" =~ ^[0-9]+$ && "$pid" -gt 1 ]]; do
+      read -r parent executable < <(ps -ww -p "$pid" -o ppid= -o comm= 2>/dev/null) || break
+      case "$executable" in */Elyx.app/*) return 0 ;; esac
+      [[ "$parent" != "$pid" ]] || break
+      pid="$parent"
+    done
+    return 1
+  fi
   restore_resolve_host_editor
   if [[ "$RESTORE_HOST_EDITOR_STATE" == "exact" ]]; then
     [[ "$app_name" == "$RESTORE_HOST_EDITOR_RESOLVED" ]]
@@ -149,8 +168,12 @@ is_restore_host_app() {
 
 # Quit via AppleScript. Best-effort; caller re-checks.
 app_request_quit() {
-  local app_name="$1"
-  osascript -e "tell application \"$app_name\" to quit" >/dev/null 2>&1 || true
+  local app_name="$1" application
+  application="application \"$app_name\""
+  if [[ "$app_name" == "Grok Build" ]]; then
+    application="application id \"$GROK_BUILD_BUNDLE_ID\""
+  fi
+  osascript -e "tell $application to quit" >/dev/null 2>&1 || true
 }
 
 restore_app_is_deferred() {
@@ -163,9 +186,14 @@ restore_app_is_deferred() {
 
 restore_reopen_apps() {
   local app_name
+  local -a launch
   # Bash 3.2 treats empty arrays as unset under nounset.
   for app_name in ${RESTORE_APPS_TO_REOPEN[@]+"${RESTORE_APPS_TO_REOPEN[@]}"}; do
-    if "$RESTORE_OPEN_BIN" -g -a "$app_name" >/dev/null 2>&1; then
+    launch=(-a "$app_name")
+    if [[ "$app_name" == "Grok Build" ]]; then
+      launch=(-b "$GROK_BUILD_BUNDLE_ID")
+    fi
+    if "$RESTORE_OPEN_BIN" -g "${launch[@]}" >/dev/null 2>&1; then
       printf '  ✓ reopened %s\n' "$app_name"
     else
       printf '\033[33m  ⚠ could not reopen %s; launch it manually\033[0m\n' "$app_name" >&2

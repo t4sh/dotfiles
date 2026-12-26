@@ -11,7 +11,7 @@ Canonical agent configuration. Edit rules in `./rules/`; this index controls loa
 5. Re-evaluate task-conditional sections before later requests and action gates before later operations when scope changes.
 6. Loading is not applying: honor each loaded rule only according to the applicability declared in the rule file and the section headings below.
 7. Read `.agent-memory/index.yaml` to discover available project context. If `.agent-memory/` is absent, proceed without it — don't create it.
-8. For memory recall, capture, correction, maintenance or recovery of missing prior context, read [memory procedures](./rules/memory/lifecycle.md). Otherwise load relevant project memory.
+8. Consult [memory procedures](./rules/memory/lifecycle.md) for recall, capture, correction, maintenance, recovery, or when entries conflict or appear stale. Otherwise load relevant memory.
 
 ---
 
@@ -37,7 +37,7 @@ Action signals: creating a git worktree; creating a branch for isolation; finish
 
 - [Worktree lifecycle](./rules/07-worktree-lifecycle.md)
 
-## Activate for selections starting from rule 12, overlapping skill choices, named skill requests, or cross-skill references
+## Activate for rule 12 selections, overlapping or named skill choices, and cross-skill references
 
 Use the owner list for discovery; narrow specialists can use their descriptions directly.
 
@@ -45,7 +45,7 @@ Use the owner list for discovery; narrow specialists can use their descriptions 
 
 ## Activate for host-authenticated, browser, localhost, or sandbox-sensitive tooling
 
-Trigger signals: GitHub CLI or API work, browser verification, localhost previews, Playwright or browser processes, host authentication, network access, or an unexpected sandbox/permission false-negative.
+Trigger signals: GitHub CLI/API work, browser verification or automation, localhost previews, host authentication, network access, sandbox/permission false-negatives, background processes, or temporary review reports.
 
 - [Host tooling](./rules/04-host-tooling.md)
 

@@ -1,0 +1,98 @@
+#!/usr/bin/env python3
+"""Find preference changes after a manual action in macOS."""
+
+import argparse
+import plistlib
+import re
+import subprocess
+import sys
+from pathlib import Path
+from xml.parsers.expat import ExpatError
+
+# Use the typed comparison without applying the backup tool's noise filters.
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "lib"))
+from plist_drift import same_value
+
+
+def read_domain(domain):
+    result = subprocess.run(
+        ["/usr/bin/defaults", "export", domain, "-"], capture_output=True
+    )
+    if result.returncode:
+        raise ValueError(f"{domain}: defaults export exited with status {result.returncode}")
+    try:
+        preferences = plistlib.loads(result.stdout)
+    except (plistlib.InvalidFileException, ExpatError, ValueError) as error:
+        raise ValueError(f"{domain}: invalid plist export") from error
+    if not isinstance(preferences, dict):
+        raise ValueError(f"{domain}: expected a preference dictionary")
+    return preferences
+
+
+def describe(value):
+    if isinstance(value, bool):
+        return "true (Boolean)" if value else "false (Boolean)"
+    if isinstance(value, int):
+        return f"{value} (Integer)"
+    if isinstance(value, float):
+        return f"{value} (Real)"
+    types = {str: "String", bytes: "Data", dict: "Dictionary", list: "Array"}
+    return f"({types.get(type(value), type(value).__name__)})"
+
+
+def report(domain, before, after):
+    print(f"\n{domain}")
+    changed = False
+    for key in sorted(before.keys() | after.keys()):
+        label = key if key.isprintable() else repr(key)
+        if key not in before:
+            detail = f"+ {label}    {describe(after[key])}"
+        elif key not in after:
+            detail = f"- {label}    {describe(before[key])}"
+        elif not same_value(before[key], after[key]):
+            detail = f"~ {label}    {describe(before[key])} → {describe(after[key])}"
+        else:
+            continue
+        changed = True
+        print(f"  {detail}")
+    if not changed:
+        print("  No changes.")
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        prog="dot macos prefs-find",
+        description="Compare selected macOS preference domains before and after a manual change.",
+    )
+    parser.add_argument(
+        "domains", nargs="+", metavar="DOMAIN",
+        help="preference domain, such as com.apple.finder or NSGlobalDomain",
+    )
+    args = parser.parse_args()
+    domains = list(dict.fromkeys(args.domains))
+    for domain in domains:
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]*", domain):
+            parser.error(f"expected a preference domain name, got {domain!r}")
+    if sys.platform != "darwin":
+        parser.error("requires macOS")
+
+    try:
+        before = {domain: read_domain(domain) for domain in domains}
+        print(f"Captured {len(domains)} preference domain(s).", flush=True)
+        input("Change one setting, then press Return to compare. ")
+        after = {domain: read_domain(domain) for domain in domains}
+    except (EOFError, KeyboardInterrupt):
+        print("\nprefs-find: cancelled", file=sys.stderr)
+        return 1
+    except (OSError, ValueError) as error:
+        print(f"prefs-find: {error}", file=sys.stderr)
+        return 1
+
+    for domain in domains:
+        report(domain, before[domain], after[domain])
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

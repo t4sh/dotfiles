@@ -32,6 +32,6 @@ jobs:
       - name: Run checkout-safe fixtures
         shell: bash
         run: |
-          bash scripts/validate-manifests.sh all
+          bash scripts/validate-manifests.sh all --check-sources
           make audit-apps
           make test-public

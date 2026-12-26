@@ -85,7 +85,8 @@ unconfigured=0
 
 # Pass 1 — stage live exports at their manifest-relative paths.
 staged_rows=()
-while IFS=$'\t' read -r domain label plist _rest || [[ -n "${domain:-}" ]]; do
+while IFS= read -r manifest_line || [[ -n "${manifest_line:-}" ]]; do
+  IFS=$'\t' read -r domain label plist _rest <<< "$manifest_line"
   # Skip comments and blank rows, matching the symlinks.tsv/apps.tsv contract.
   case "$domain" in ''|'#'*) continue ;; esac
   [[ -n "$plist" ]] || continue
@@ -168,6 +169,30 @@ else
 fi
 stage_defaults "com.apple.Terminal" "Terminal" "apps/terminal/terminal.plist"
 # Editor and Dock snapshots are curated public templates.
+
+# Elyx is a curated editor-only snapshot. Agent preferences remain private.
+if [[ ! -f "$DOTFILES/apps/elyx/settings.json" ]]; then
+  printf '  ✗ Elyx editor preferences — repo snapshot missing\n' >> "$report"
+  missing=$((missing + 1))
+else
+  elyx_capture_status=0
+  python3 "$SCRIPT_DIR/elyx-settings.py" capture --kind editor \
+    --snapshot "$stage/apps/elyx/settings.json" || elyx_capture_status=$?
+  case "$elyx_capture_status" in
+    0)
+      compared=$((compared + 1))
+      if ! cmp -s "$stage/apps/elyx/settings.json" "$DOTFILES/apps/elyx/settings.json"; then
+        printf '  ✗ Elyx editor preferences — differs from saved snapshot\n' >> "$report"
+        drifted=$((drifted + 1))
+      fi ;;
+    3)
+      printf '  ⚠ Elyx preferences unavailable\n' >> "$report"
+      unconfigured=$((unconfigured + 1)) ;;
+    *)
+      printf '  ✗ Elyx preferences could not be staged\n' >> "$report"
+      missing=$((missing + 1)) ;;
+  esac
+fi
 
 # Cursor CLI attribution is a portable, selective snapshot rather than a template.
 if [[ ! -f "$DOTFILES/apps/cursor/cli-config.json" ]]; then

@@ -3,6 +3,7 @@
 # This file runs before ~/.zshrc, including for new Terminal login shells and
 # non-interactive zsh invocations. Keep it deterministic and credential-free.
 typeset -U path
+typeset -U fpath
 path=(
   /opt/homebrew/bin
   /opt/homebrew/sbin
@@ -11,6 +12,8 @@ path=(
   $path
 )
 export PATH
+
+[[ ! -x "$HOME/.dotfiles/bin/npx-guard" ]] || source "$HOME/.dotfiles/scripts/lib/npx-guard.sh"
 
 [ -f "$HOME/.cargo/env" ] && . "$HOME/.cargo/env"
 

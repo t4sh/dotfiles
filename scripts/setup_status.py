@@ -5,6 +5,7 @@ from collections import defaultdict
 import os
 from pathlib import Path
 import signal
+import stat
 import subprocess
 import sys
 
@@ -26,6 +27,53 @@ def probe(command, root, timeout=30):
             return process.returncode, output
     except OSError:
         return None, ''
+
+
+def path_matches(path, match):
+    try:
+        return match(path.stat().st_mode)
+    except (FileNotFoundError, NotADirectoryError):
+        return False
+
+
+def report_first_launch(root, home):
+    library = home / 'Library'
+    vault = home / '.secrets/apps'
+    dato = root / 'apps/dato'
+    dato_primary = library / 'Containers/com.sindresorhus.Dato/Data/Library/Preferences'
+    dato_group = library / 'Group Containers/group.com.sindresorhus.Dato/Library/Preferences'
+    canary = vault / 'canary-mail'
+    canary_container = library / 'Containers/io.canarymail.mac/Data/Library'
+    gates = (
+        ('Dato', dato / 'dato.plist', (), dato_group, 'make restore-apps'),
+        ('Dato', dato / 'display.plist', (), dato_primary, 'make restore-apps'),
+        ('Dato', vault / 'dato/com.sindresorhus.Dato.plist', (),
+         dato_primary, 'make restore-dato'),
+        ('Canary Mail', canary / 'preferences/io.canarymail.mac.plist',
+         (canary / 'realms',), canary_container, 'make restore-canary'),
+        ('Elyx', root / 'apps/elyx/settings.json', (),
+         library / 'Application Support/Elyx', 'make restore-elyx'),
+    )
+    pending = defaultdict(set)
+    unknown = set()
+    for app, plist, payload_dirs, container, retry in gates:
+        try:
+            if (path_matches(plist, stat.S_ISREG)
+                    and all(path_matches(path, stat.S_ISDIR) for path in payload_dirs)
+                    and not path_matches(container, stat.S_ISDIR)):
+                pending[app].add(retry)
+        except OSError:
+            unknown.add(app)
+    review_apps = pending.keys() | unknown
+    if review_apps:
+        print('First launch')
+    for app in sorted(review_apps):
+        if app in pending:
+            commands = ' and '.join(sorted(pending[app]))
+            print(f'OPEN ONCE {app}: open and quit the app, then run {commands}')
+        if app in unknown:
+            print(f'UNKNOWN   {app}: could not check all local first-launch prerequisites')
+    return len(review_apps)
 
 
 def main():
@@ -96,6 +144,7 @@ def main():
         print('PRESENT  ~/.secrets directory; contents, decryptability and independent recovery copy unverified')
     else:
         print('MANUAL   Secrets recovery → README recovery steps, then make post-vault')
+    failed += report_first_launch(root, home)
     if (home / '.dotfiles-local/post-vault.pending').is_file():
         print('REVIEW   Post-vault pending marker exists → make post-vault')
         failed += 1

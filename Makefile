@@ -5,9 +5,30 @@ ifeq ($(OS),Windows_NT)
 include windows.mk
 else
 
-.PHONY: skills-runtime skills-engine skills-engine-check skills-browser skills-browser-check brew-base agent-clients-check
+.PHONY: skills-runtime skills-engine skills-engine-check skills-browser skills-browser-check brew-base
+.PHONY: agent-clients-check agent-clients-generate agent-evals test-agent-fixtures
+.PHONY: agent-drift agent-compare agent-link-check
+agent-drift: agent-link-check rules-audit agent-clients-check skills ## Check local rulebook, client and skill drift on demand
+
+agent-link-check:
+	@test "$$HOME/.agents" -ef "$(CURDIR)/agents" || { echo "~/.agents does not resolve to this checkout's agents directory" >&2; exit 1; }
+
+agent-compare: ## Compare graded client results from CSV on stdin (see agents/CLIENTS.md)
+	@python3 -B scripts/compare-agent-evals.py
+
+agent-clients-generate: ## Regenerate native always-on imports from the shared rulebook
+	@python3 scripts/gen-agent-imports.py
+
 agent-clients-check: ## Check instruction bridges; runtime evidence is in agents/CLIENTS.md
+	@python3 scripts/gen-agent-imports.py --check
 	@bash scripts/check-agent-clients.sh
+
+agent-evals: rules-audit test-agent-fixtures ## Check rule budgets, imports and startup behavior offline
+
+test-agent-fixtures:
+	@python3 -B tests/test_claude_rulebook.py
+	@python3 -B tests/test_agent_imports.py
+	@python3 -B tests/test_agent_compare.py
 
 .PHONY: keychain-list keychain-check
 keychain-list: ## List configured Keychain references without reading passwords
@@ -24,7 +45,7 @@ figma-check: ## Check the dedicated Figma REST API token without displaying it
 figma-api-check: ## Make one read-only Figma request; hide token and account data
 	@bin/figma-env -- python3 scripts/check-figma-api.py
 
-context7: ## Wire Cursor, Zed, VS Code and Claude Code to the dedicated Context7 secret (Mac)
+context7: ## Wire Grok Build, Zed, VS Code and Claude Code to the dedicated Context7 secret (Mac)
 	@bin/context7-mcp --check
 	@python3 scripts/context7-clients.py setup
 
@@ -54,14 +75,6 @@ app-groups: ## List optional app groups and the current APP_GROUPS selection
 setup-status: ## Read-only setup report with deferred steps and next commands
 	@bash scripts/setup-status.sh
 
-
-.PHONY: hermes-gateway-repair hermes-update
-hermes-gateway-repair: ## Restore the macOS gateway startup fix after a Hermes update
-	@python3 scripts/repair-hermes-gateway.py
-
-hermes-update: ## Update Hermes on macOS and restore its gateway startup fix
-	@"$(HOME)/.hermes/hermes-agent/.hermes/bin/hermes" update
-	@python3 scripts/repair-hermes-gateway.py
 
 .PHONY: restore-codex-rtk codex-rtk-check restore-claude-rtk claude-rtk-check restore-claude-settings claude-settings-check
 restore-codex-rtk: ## Merge the RTK PreToolUse hook into Codex user hooks
@@ -95,24 +108,35 @@ claude-rulebook-check: ## Check Claude Code startup load enforcement hooks
 	@if command -v claude >/dev/null 2>&1; then python3 scripts/claude-rulebook.py check; \
 	else echo "Claude startup hook check deferred: install Claude Code, then run make restore-claude-rulebook"; fi
 
-.PHONY: cursor-extensions cursor-shell-format vscode-extensions restore-zed zed-check restore-cursor-cli cursor-cli-check backup-text-replacements
-restore-cursor-cli: ## Merge saved Cursor CLI attribution preferences
-	@bash scripts/restore-apps.sh --only cursor-cli
+.PHONY: grok-build-extensions grok-build-shell-format vscode-extensions restore-zed zed-check restore-grok-build-cli grok-build-cli-check backup-text-replacements
+restore-grok-build-cli: ## Merge saved Grok Build CLI attribution preferences
+	@bash scripts/restore-apps.sh --only grok-build-cli
 
-cursor-cli-check: ## Check Cursor CLI attribution against the saved snapshot
+grok-build-cli-check: ## Check Grok Build CLI attribution against the saved snapshot
 	@python3 scripts/cursor-cli-settings.py check
 
-cursor-extensions: cursor-shell-format ## Install the minimal reviewed Cursor extension set
-	@cursor --install-extension esbenp.prettier-vscode
+grok-build-extensions: grok-build-shell-format ## Install the reviewed Grok Build extension set
+	@bash scripts/install-grok-build-shell-format.sh ahmadalli.vscode-nginx-conf
+	@grok-build --install-extension esbenp.prettier-vscode
 
-cursor-shell-format: ## Install the pinned Shell Format VSIX in Cursor on macOS
-	@bash scripts/install-cursor-shell-format.sh
+grok-build-shell-format: ## Install the pinned Shell Format VSIX in Grok Build on macOS
+	@bash scripts/install-grok-build-shell-format.sh
+
+.PHONY: cursor-extensions cursor-shell-format restore-cursor-cli cursor-cli-check
+cursor-extensions: grok-build-extensions
+cursor-shell-format: grok-build-shell-format
+restore-cursor-cli: restore-grok-build-cli
+cursor-cli-check: grok-build-cli-check
 
 vscode-extensions: ## Apply the verified formatter version; upstream 7.2.8 is broken
 	@code --install-extension foxundermoon.shell-format@7.2.5 --force
 
 restore-zed: ## Restore only Zed settings and keymap with the running-app gate
 	@bash scripts/restore-apps.sh --only zed
+
+.PHONY: restore-elyx
+restore-elyx: ## Restore the portable Elyx editor preferences after first launch
+	@bash scripts/restore-apps.sh --only elyx
 
 zed-check: ## Check Zed settings, keymap, declared extensions and theme assets
 	@python3 scripts/check-zed.py
@@ -252,6 +276,7 @@ skills-update: ## Explicitly refresh vendored skills from current upstream sourc
 	@bash Skillsfile
 	@$(MAKE) --no-print-directory skills-manifest
 	@$(MAKE) --no-print-directory skills-audit
+	@python3 scripts/check-skill-installation.py --locked-trees-only
 	@$(MAKE) --no-print-directory skills-engine
 	@$(MAKE) --no-print-directory skills-browser
 	@git status --short -- Skillsfile agents/.skill-lock.json agents/skills agents/skills/README.md
@@ -296,7 +321,7 @@ brew-apps: ## Install selected APP_GROUPS; default all (resumable phase)
 	@DOTFILES="$(CURDIR)" bash scripts/brewfile.sh apps
 	@if python3 scripts/app_groups.py includes development; then \
 		$(MAKE) --no-print-directory vscode-extensions && \
-		$(MAKE) --no-print-directory cursor-extensions; \
+		$(MAKE) --no-print-directory grok-build-extensions; \
 	fi
 
 node: ## Install and activate the exact Node version from .node-version
@@ -455,8 +480,8 @@ docs-audit: ## Check docs/scripts for typos when typos is installed
 
 
 .PHONY: test-public
-test-public: ## Run checkout-safe public bootstrap, recovery and preference fixtures
-	@python3 -m unittest discover -s tests -p "test_*.py"
+test-public: test-agent-fixtures ## Run checkout-safe public bootstrap, recovery and preference fixtures
+	@PYTHONPATH=tests python3 -B -m unittest $(patsubst tests/%.py,%,$(filter-out tests/test_claude_rulebook.py tests/test_agent_imports.py tests/test_agent_compare.py,$(wildcard tests/test_*.py)))
 
 audit-apps: ## Scan app preference snapshots for secrets/local paths
 	@bash scripts/audit-app-prefs.sh
@@ -491,7 +516,7 @@ secrets-backup-legacy: ## Append to the legacy mutable sparseimage vault
 secrets-compat-fixtures: ## Create disposable APFS UDSP/UDZO compatibility images
 	@bash scripts/secrets-format-compat.sh create
 
-secrets-mount: ## Verify and open the persistent vault (or latest portable fallback)
+secrets-mount: ## Verify the persistent vault (or portable fallback) and browse read-only in Finder
 	@bash scripts/secrets-mount.sh
 
 secrets-mount-legacy: ## Open the preserved legacy sparseimage

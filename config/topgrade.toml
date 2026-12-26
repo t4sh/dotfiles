@@ -17,20 +17,18 @@ notify_end = "on_failure"
 # self-updater (`pi update --self`), which cannot reliably resolve Brew installs.
 # skills: use the repository workflow so local curation holds are honored.
 # github_cli_skills: the same curated workflow owns skill updates, not gh skill.
-disable = ["system", "emacs", "git_repos", "yarn", "pnpm", "pi", "skills", "github_cli_skills"]
+disable = ["system", "emacs", "git_repos", "yarn", "pnpm", "pi", "skills", "github_cli_skills", "cursor", "hermes_agent", "brew_formula", "brew_cask", "mas", "sparkle"]
 
 # Non-fatal when the engine is down or the vendor check is slow/no-op.
 ignore_failures = ["containers", "microsoft_office"]
 
-[brew]
-greedy_auto_updates = true
-autoremove = true
-
 [commands]
+"Homebrew casks" = 'brew update && bash ~/.dotfiles/scripts/brewfile.sh upgrade-casks'
+"Homebrew formulae" = 'bash ~/.dotfiles/scripts/brewfile.sh upgrade-formulae && brew autoremove'
+"Mac App Store" = 'bash ~/.dotfiles/scripts/brewfile.sh upgrade-mas'
+"Grok Build extensions" = 'if command -v grok-build >/dev/null; then grok-build --update-extensions && make -C ~/.dotfiles grok-build-shell-format; fi'
 # Aside owns its CLI and bridge; reconcile the shared copy after updating.
 "Aside" = 'aside update --yes && aside skills install --path "$HOME/.agents/skills"'
 "Skills" = "make -C ~/.dotfiles skills-update"
-# Repair the macOS Hermes gateway startup fix after Desktop updates.
-"Hermes gateway" = "python3 ~/.dotfiles/scripts/repair-hermes-gateway.py"
 # After brew/npm/etc.: fail the run if Brewfile declarations drift from system state.
 "Brewfile audit" = "bash ~/.dotfiles/scripts/audit-brewfile.sh --check"

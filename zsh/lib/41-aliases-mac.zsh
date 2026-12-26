@@ -11,7 +11,7 @@ alias logs-clean='bash ~/.dotfiles/scripts/clean-mac.sh --yes'
 alias view-reset='python3 "$HOME/.dotfiles/scripts/apply-finder-views.py"'
 
 # Upgrade packages; re-brew adds explicit cleanup and diagnostics.
-alias up-brew='brew update && brew upgrade --greedy-auto-updates'
+alias up-brew='brew update && bash "${DOTFILES:-$HOME/.dotfiles}/scripts/brewfile.sh" upgrade-formulae && bash "${DOTFILES:-$HOME/.dotfiles}/scripts/brewfile.sh" upgrade-casks'
 alias re-brew='up-brew && brew cleanup && brew autoremove && brew doctor'
 
 # Dock lock / unlock

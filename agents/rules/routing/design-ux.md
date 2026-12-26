@@ -1,20 +1,22 @@
 # UX, research, and handoff routing contract
 
-Load this reference for information architecture, task flows, interaction contracts, user research, research synthesis, uncertainty prototypes, or design handoff.
+Load for information architecture, task flows, interaction contracts, user research, research synthesis, uncertainty prototypes, or design handoff.
 
 ## Select the UX mode
 
-Choose one mode before selecting a skill. The mode defines the artifact; a skill supplies its method.
+Choose the mode and artifact before selecting the skill method.
 
 | Design request | Primary owner | Required artifact |
 | --- | --- | --- |
 | Information architecture, navigation, task flow, state model, or interaction contract | Core UX Architect posture | Flow or IA map plus state matrix, interaction rules, and explicit assumptions |
 | Plan or conduct user research | `user-research` | Research question, participant/method plan, evidence, and limitations |
 | Synthesize supplied research | `research-synthesis` | Themes, evidence-linked insights, tensions, and prioritized implications |
+| Find evidence-based prior art or comparable examples | `ui-research` | Relevant examples, sourced observations, and limits of transfer |
 | Explore one uncertain UI or state-model question with disposable code | `prototype` | Runnable prototype, the question it tests, and a recorded verdict |
 | Prepare a finished design for engineering | `design-handoff` | Implementable component, token, behavior, state, asset, and acceptance specification |
 
 `prototype` owns disposable evidence for one uncertain question and is selected only from this reference; production interface implementation belongs to the interface design route. Handoff specifies a finished design and does not silently become implementation.
+`ui-research` investigates prior art. Primary research and synthesis retain their owners. Handoffs identify project verification and conventions. Visual moodboards use [artifact routing](artifacts.md).
 
 ## UX operating sequence
 

@@ -18,9 +18,13 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
 DOTFILES="${DOTFILES:-$(cd -- "$SCRIPT_DIR/.." && pwd -P)}"
+if [[ "$*" == '--only hermes' ]]; then
+    echo 'Hermes is retired from public dotfiles management.' >&2
+    exit 2
+fi
 case "$*" in
-    ''|'--only zed'|'--only hermes'|'--only cursor-cli') ;;
-    *) echo 'usage: restore-apps.sh [--only zed|hermes|cursor-cli]' >&2; exit 2 ;;
+    ''|'--only zed'|'--only elyx'|'--only grok-build-cli'|'--only cursor-cli') ;;
+    *) echo 'usage: restore-apps.sh [--only zed|elyx|grok-build-cli|cursor-cli]' >&2; exit 2 ;;
 esac
 bash "$DOTFILES/scripts/validate-manifests.sh" apps
 
@@ -82,25 +86,36 @@ zed_restore_preflight() {
         --repo "$DOTFILES" --settings-dir "$HOME/.config/zed"
 }
 
-if [[ "$*" == '--only cursor-cli' ]]; then
-    python3 "$SCRIPT_DIR/cursor-cli-settings.py" restore
-    python3 "$SCRIPT_DIR/cursor-cli-settings.py" check
+restore_elyx() {
+    if restore_app_is_deferred "Elyx"; then
+        echo "  - Elyx preferences skipped because it hosts this restore"
+        return 0
+    fi
+    [[ -f "$DOTFILES/apps/elyx/settings.json" ]] || return 0
+    python3 "$SCRIPT_DIR/elyx-settings.py" restore --kind editor \
+        --snapshot "$DOTFILES/apps/elyx/settings.json"
+    echo "  ✓ Elyx editor preferences"
+}
+
+if [[ "${1:-}" == '--only' && "${2:-}" == 'elyx' ]]; then
+    if is_restore_host_app "Elyx"; then
+        echo "Elyx hosts this restore; run make restore-elyx from another terminal."
+        exit 1
+    fi
+    python3 "$SCRIPT_DIR/elyx-settings.py" preflight --kind editor \
+        --snapshot "$DOTFILES/apps/elyx/settings.json"
+    restore_running_app_gate "Elyx:Elyx"
+    if restore_app_is_deferred "Elyx"; then
+        echo "Elyx is the restore host; run make restore-elyx from another terminal." >&2
+        exit 1
+    fi
+    restore_elyx
     exit 0
 fi
 
-if [[ "$*" == '--only hermes' ]]; then
-    python3 "$SCRIPT_DIR/hermes-settings.py" audit
-    restore_running_app_gate "Hermes:Hermes"
-    if restore_app_is_deferred "Hermes"; then
-        echo "Hermes is the restore host; run make restore-hermes from another terminal." >&2
-        exit 1
-    fi
-    python3 "$SCRIPT_DIR/hermes-settings.py" restore --keep-local
-    echo "  ✓ Hermes backend preferences restored; Desktop UI restoration is not verified."
-    echo "    In Hermes Desktop, select the default/local backend, then open Settings → Appearance → Message Reactions."
-    echo "    Match your saved display.message_reactions value: false = Off, true = On."
-    echo "    A stored Desktop On value can overwrite backend false on reconnect."
-    echo "    See docs/hermes-preferences.md for reconciliation and verification."
+if [[ "$*" == '--only grok-build-cli' || "$*" == '--only cursor-cli' ]]; then
+    python3 "$SCRIPT_DIR/cursor-cli-settings.py" restore
+    python3 "$SCRIPT_DIR/cursor-cli-settings.py" check
     exit 0
 fi
 
@@ -148,7 +163,8 @@ append_restore_gate_entry() {
     RESTORE_GATE_ENTRIES+=("$label:$app_name")
 }
 
-while IFS=$'\t' read -r domain label plist app_name; do
+while IFS= read -r manifest_line || [[ -n "${manifest_line:-}" ]]; do
+    IFS=$'\t' read -r domain label plist app_name <<< "$manifest_line"
     [ -z "${domain:-}" ] && continue
     case "$domain" in \#*) continue ;; esac
     app_name="${app_name:-$label}"
@@ -166,6 +182,7 @@ fi
 if [[ -f "$DOTFILES/apps/zed/settings.json" || -f "$DOTFILES/apps/zed/keymap.json" ]]; then
     append_restore_gate_entry "Zed" "Zed"
 fi
+[[ -f "$DOTFILES/apps/elyx/settings.json" ]] && append_restore_gate_entry "Elyx" "Elyx"
 
 restore_running_app_gate ${RESTORE_GATE_ENTRIES[@]+"${RESTORE_GATE_ENTRIES[@]}"}
 
@@ -179,7 +196,8 @@ RESTORE_DEFERRED_PLISTS=()
 
 # Bulk `defaults`-managed apps — driven by apps.tsv (domain ⇥ label ⇥ plist).
 # Apps needing container copies / exclusions stay as explicit blocks below.
-while IFS=$'\t' read -r domain label plist app_name; do
+while IFS= read -r manifest_line || [[ -n "${manifest_line:-}" ]]; do
+    IFS=$'\t' read -r domain label plist app_name <<< "$manifest_line"
     [ -z "${domain:-}" ] && continue
     case "$domain" in \#*) continue ;; esac
     app_name="${app_name:-$label}"
@@ -323,6 +341,7 @@ fi
 if [ -f "$DOTFILES/apps/zed/settings.json" ] || [ -f "$DOTFILES/apps/zed/keymap.json" ]; then
     restore_zed
 fi
+restore_elyx
 
 # Shottr — license prefs live in the vault (make restore-shottr after secrets restore).
 # Canary Mail — sandbox realms + plist; vault via make restore-canary

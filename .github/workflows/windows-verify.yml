@@ -48,21 +48,28 @@ jobs:
           uv python install 3.12
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           Get-Command age.exe, age-keygen.exe, uv.exe -ErrorAction Stop | Out-Null
+      - name: Verify locked skills and staged checkout guards
+        shell: pwsh
+        run: |
+          & pwsh -NoProfile -File tests/test_windows_skill_integrity.ps1
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Run native Windows fixtures
         shell: pwsh
         run: |
           $fixtures = @(
             'test_public_windows.ps1',
             'test_public_windows_editors.ps1',
+            'test_public_windows_agent_links.ps1',
             'test_public_windows_maintenance.ps1',
             'test_public_windows_projection.ps1',
             'test_windows_skills_prompt.ps1',
             'test_windows_python_discovery.ps1',
             'test_windows_update_reporting.ps1',
-            'test_public_windows_hermes.ps1',
-            'test_public_windows_hermes_runtime.ps1'
+            'test_public_windows_retired_hermes.ps1'
           )
           foreach ($fixture in $fixtures) {
             & pwsh -NoProfile -File (Join-Path 'tests' $fixture)
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
+          & "$env:RUNNER_TEMP\dotfiles-ci\Scripts\python.exe" -B tests/test_skill_refresh_holds.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

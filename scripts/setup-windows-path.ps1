@@ -14,8 +14,12 @@ $launcher = '@echo off' + "`r`n" + 'powershell.exe -NoLogo -NoProfile -Execution
 # This small launcher is deliberately 5.1-compatible; maintenance uses independent PS7.
 Write-DotfilesText (Join-Path $localBin 'codex.cmd') $launcher
 Write-DotfilesText (Join-Path $localBin 'dotfiles-ssh.cmd') ('@echo off' + "`r`n" + '"%WINDIR%\System32\OpenSSH\ssh.exe" %*' + "`r`n")
-foreach ($runtime in @('node','npx')) {
-    Write-DotfilesText (Join-Path $localBin "$runtime-stable.cmd") ('@echo off' + "`r`n" + '"' + $runtimePaths[$runtime] + '" %*' + "`r`n")
+Write-DotfilesText (Join-Path $localBin 'node-stable.cmd') ('@echo off' + "`r`n" + '"' + $runtimePaths.node + '" %*' + "`r`n")
+$pythonPath = Resolve-DotfilesPython
+$skillsGuard = Join-Path $PSScriptRoot 'guard-skills.py'
+$npxLauncher = '@echo off' + "`r`n" + '"' + $pythonPath + '" -B "' + $skillsGuard + '" "' + $runtimePaths.npx + '" %*' + "`r`n" + 'exit /b %errorlevel%' + "`r`n"
+foreach ($name in @('npx','npx-stable')) {
+    Write-DotfilesText (Join-Path $localBin "$name.cmd") $npxLauncher
 }
 $uv = Get-Command uv.exe -ErrorAction SilentlyContinue
 if ($uv) {
@@ -25,8 +29,7 @@ if ($uv) {
     if (Test-Path -LiteralPath (Join-Path "$toolsRoot" 'tldr/Scripts/python.exe')) {
         Set-DotfilesTldrLauncher
     }
-    $pythonPath = Resolve-DotfilesPython
-    if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $pythonPath -PathType Leaf)) {
+    if (Test-Path -LiteralPath $pythonPath -PathType Leaf) {
         foreach ($name in @('python','python3')) {
             Write-DotfilesText (Join-Path $localBin "$name.cmd") ('@echo off' + "`r`n" + '"' + $pythonPath + '" %*' + "`r`n")
         }
@@ -43,9 +46,9 @@ $wanted = @(
     (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links')
     (Join-Path $env:LOCALAPPDATA 'Programs\Microsoft VS Code\bin')
     (Join-Path $env:LOCALAPPDATA 'Programs\cursor\resources\app\bin')
+    (Join-Path $env:ProgramFiles 'cursor\resources\app\bin')
     (Join-Path $env:LOCALAPPDATA 'Programs\Zed\bin')
     (Join-Path $env:ProgramFiles 'Sublime Text')
-    (Join-Path $env:ProgramFiles 'gifski')
     (Join-Path $userRoot '.cargo\bin')
     (Join-Path $userRoot '.bun\bin')
     (Join-Path $env:APPDATA 'npm')
@@ -62,4 +65,4 @@ $installed = @($wanted | Where-Object { Test-Path -LiteralPath $_ -PathType Cont
 $newPath = Merge-DotfilesPath (@($localBin,$oldPath) + $installed)
 if ($newPath -cne $oldPath) { [Environment]::SetEnvironmentVariable('Path', $newPath, 'User') }
 $env:Path = Merge-DotfilesPath @($newPath,[Environment]::GetEnvironmentVariable('Path','Machine'))
-Get-Command codex,node-stable,npx-stable,code,cursor,subl -ErrorAction SilentlyContinue | Select-Object Name,Source
+Get-Command codex,node-stable,npx-stable,code,grok-build,cursor,subl -ErrorAction SilentlyContinue | Select-Object Name,Source

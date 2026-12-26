@@ -9,20 +9,45 @@ dot-backup() {
   bash scripts/audit-brewfile.sh || true
   # Resync Skillsfile only if .skill-lock.json drifted (--check avoids the
   # timestamp churn a blind regen would add to every backup commit).
-  python3 scripts/gen-skillsfile.py --check >/dev/null 2>&1 || make skills-manifest
+  python3 scripts/gen-skillsfile.py --check >/dev/null 2>&1 || make skills-manifest || return 1
   make backup "$@" || return
   local -a backup_paths=(
-    Brewfile Skillsfile THIRD_PARTY_NOTICES.md
+    Brewfile Skillsfile
     apps services agents/.skill-lock.json agents/skills
     macos/dock-backup.plist macos/dock-layout.plist
   )
+  # Include the public notice file when this checkout owns it.
+  if [[ -e THIRD_PARTY_NOTICES.md ]] || git ls-files --error-unmatch -- THIRD_PARTY_NOTICES.md >/dev/null 2>&1; then
+    backup_paths+=(THIRD_PARTY_NOTICES.md)
+  fi
+  # A manual skill refresh can change the approved pins and their verifier.
+  # Keep that maintenance together when --only constructs the backup commit.
+  local -a skill_policy_paths=(config/skills-refresh-holds.json config/skill-install-resources.json)
+  local -a staged_skill_deletions=()
+  local skill_policy_status
+  skill_policy_status="$(git status --porcelain -- "${skill_policy_paths[@]}")" || return
+  if [[ -n "$skill_policy_status" ]]; then
+    local maintenance_path
+    for maintenance_path in "${skill_policy_paths[@]}" \
+      scripts/gen-skillsfile.py scripts/skill_lock_names.py scripts/skill_holds.py \
+      scripts/guard-skills.py scripts/normalize-skill-lock.py scripts/check-skill-installation.py \
+      tests/test_skill_refresh_holds.py tests/test_skill_cli_guard.py tests/test_skill_installation.py \
+      agents/SKILL-INSTALLATION.md; do
+      if [[ -e "$maintenance_path" ]] || git ls-files --error-unmatch -- "$maintenance_path" >/dev/null 2>&1; then
+        backup_paths+=("$maintenance_path")
+      elif git cat-file -e "HEAD:$maintenance_path" 2>/dev/null; then
+        # An already-staged deletion has no path left for git add.
+        staged_skill_deletions+=("$maintenance_path")
+      fi
+    done
+  fi
   local domain label plist owner
   while IFS=$'\t' builtin read -r domain label plist owner; do
     [[ "$plist" == macos/*.plist && -f "$plist" ]] && backup_paths+=("$plist")
   done < apps.tsv
   echo "Backup changes proposed:"
-  git status --short -- "${backup_paths[@]}"
-  git diff --stat -- "${backup_paths[@]}"
+  git status --short -- "${backup_paths[@]}" "${staged_skill_deletions[@]}"
+  git diff --stat -- "${backup_paths[@]}" "${staged_skill_deletions[@]}"
   local reply
   read -r "reply?Stage only these managed backup paths and commit? (Y/n) " || return 1
   case "${reply:l}" in
@@ -30,6 +55,7 @@ dot-backup() {
     *) return 1 ;;
   esac
   git add -A -- "${backup_paths[@]}" || return
+  backup_paths+=("${staged_skill_deletions[@]}")
   local default="chore: 📌 backup configs on $(date '+%Y-%m-%d %H:%M')"
   local msg
   vared -p "commit message [${default}]: " -c msg

@@ -27,10 +27,33 @@ DEST="${DEST/#\~/$HOME}"
   exit 1
 }
 DEST="$(cd -- "$DEST" && pwd -P)"
+
+open_readonly_volume() {
+  local mount_point
+  # attach can return an existing mount. Check its actual device and mode
+  # before handing Finder the volume path, which may have a numeric suffix.
+  mount_point="$(hdiutil attach -readonly -noautoopen -plist "$1" | python3 -c '
+import plistlib, subprocess, sys
+entities = plistlib.loads(sys.stdin.buffer.read())["system-entities"]
+volumes = [entry for entry in entities if entry.get("mount-point")]
+if len(volumes) != 1:
+    sys.exit("Expected one mounted vault volume; Finder was not opened.")
+volume = volumes[0]
+device = volume["dev-entry"]
+mount = volume["mount-point"]
+info = plistlib.loads(subprocess.check_output(["diskutil", "info", "-plist", device]))
+if (info.get("DeviceNode") != device or info.get("MountPoint") != mount
+        or info.get("WritableMedia") is not False or info.get("WritableVolume") is not False):
+    sys.exit("Could not confirm a read-only vault mount. Eject the vault and retry.")
+print(mount)
+')" || return 1
+  open -a Finder "$mount_point"
+}
+
 if [[ -f "$DEST/DotfilesSecrets.dmg" ]]; then
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)"
   python3 "$SCRIPT_DIR/vault-integrity.py" check-image "$DEST/DotfilesSecrets.dmg"
-  open "$DEST/DotfilesSecrets.dmg"
+  open_readonly_volume "$DEST/DotfilesSecrets.dmg"
   exit 0
 fi
 VAULT=""
@@ -64,4 +87,4 @@ actual="$(shasum -a 256 "$VAULT" | awk '{print $1}')"
   echo "portable vault checksum mismatch: $VAULT" >&2
   exit 1
 }
-open "$VAULT"
+open_readonly_volume "$VAULT"

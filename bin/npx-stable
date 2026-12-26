@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+set -euo pipefail
+exec "$HOME/.dotfiles/bin/npx-guard" "$HOME/.local/bin/npx-stable-real" "$@"

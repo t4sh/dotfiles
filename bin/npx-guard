@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Keep ordinary npm execution on its selected Node runtime.
+set -euo pipefail
+real="$1"
+shift
+for argument in "$@"; do
+  case "$argument" in
+    skills|skills@*|add-skill|add-skill@*|\
+    --package=skills|--package=skills@*|--package=add-skill|--package=add-skill@*|\
+    -p=skills|-p=skills@*|-p=add-skill|-p=add-skill@*|\
+    -pskills|-pskills@*|-p"add-skill"|-p"add-skill@"*)
+      exec "${PYTHON_BIN:-python3}" -B "$HOME/.dotfiles/scripts/guard-skills.py" "$real" "$@"
+      ;;
+  esac
+done
+exec "$real" "$@"

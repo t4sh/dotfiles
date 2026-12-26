@@ -58,7 +58,7 @@ Test-SetupStatus 'hooks' 'dot hooks' { & (Join-Path $PSScriptRoot 'setup-windows
 Test-SetupStatus 'skills' 'dot skills' { & (Join-Path $PSScriptRoot 'check-windows-skills.ps1') }
 Test-SetupStatus 'skill engine' 'dot skill-engine -Apply' { & (Join-Path $PSScriptRoot 'setup-windows-skill-engine.ps1') }
 if ('all' -in $selection.Groups -or 'development' -in $selection.Groups) {
-    foreach ($editor in @('code','cursor')) {
+    foreach ($editor in @('code','grok-build')) {
         Test-SetupStatus "$editor extensions" "dot extensions -Editor $editor -Apply" { & (Join-Path $PSScriptRoot 'install-windows-extensions.ps1') -Editor $editor -Check }
     }
 }

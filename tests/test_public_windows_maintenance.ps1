@@ -60,6 +60,7 @@ try {
     foreach ($path in @('scripts/gen-skillsfile.py', 'agents/compareskills.py')) {
         [IO.File]::WriteAllText((Join-Path $dotfiles $path), 'print(chr(0x2713) + " fixture")')
     }
+    [IO.File]::WriteAllText((Join-Path $dotfiles 'scripts/check-skill-installation.py'), 'import sys; assert "--locked-trees-only" in sys.argv and "--root" in sys.argv; print(chr(0x2713) + " fixture")')
     $skillsLog = Join-Path $dotfiles 'checks.log'
     $runner = Get-Content (Join-Path $root 'scripts/update-windows.ps1') -Raw
     $tokens = $null; $errors = $null
@@ -81,8 +82,12 @@ try {
     $expected = [string][char]0x2713 + ' fixture'
     if ($output.Count -ne 2 -or $output[0] -cne 'Checking for skill updates...' -or $output[1] -cne $expected) { throw 'Public refresh progress output is incorrect' }
     $checks = @(Get-Content -LiteralPath $skillsLog)
-    if ($checks.Count -ne 3 -or @($checks | Where-Object { $_ -cne $expected }).Count) { throw 'Public refresh corrupted UTF-8 checks log' }
+    if ($checks.Count -ne 4 -or @($checks | Where-Object { $_ -cne $expected }).Count) { throw 'Public refresh corrupted UTF-8 checks log' }
     [IO.File]::WriteAllText($skillsLog, '')
+    [IO.File]::WriteAllText((Join-Path $dotfiles 'scripts/check-skill-installation.py'), 'import sys; sys.exit(27)')
+    $failed = $false
+    try { & $commands | Out-Null } catch { $failed = $_.Exception.Message -match 'exit 27' }
+    if (-not $failed) { throw 'Public refresh hid a locked-tree integrity failure' }
     [IO.File]::WriteAllText((Join-Path $dotfiles 'scripts/gen-skillsfile.py'), 'import sys; sys.exit(23)')
     $failed = $false
     try { & $commands | Out-Null } catch { $failed = $_.Exception.Message -match 'exit 23' }

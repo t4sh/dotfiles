@@ -1,177 +1,267 @@
-# Words
+# Copy
 
-Copy is the first design decision. A headline that needs four lines cannot be rescued by typography,
-and a page of slogans cannot be rescued by layout. Write the page as plain text before any markup.
+Write like a good copywriter for this one client: few words, each line with one clear idea and a
+rhythm you can hear, in words a stranger understands in five seconds. Every sentence is one the owner
+would say out loud to a customer. Learn how the studied sites write, never take their words.
 
-## Contents
+The deeper guides: `copy-voice.md` (filling the notes, the device budget, the read-aloud), `copy-registers.md`
+(the twelve voices), `copy-moves.md` (the 14 hero forms and the move for each part of the page),
+`copy-tells.md` (what gives model copy away, and the fix).
 
-1. Write the argument first
-2. The two-line headline (with the character budget)
-3. Headline shapes that work
-4. Supporting line, body, buttons
-5. Proof without inventing it
-6. Things that read as generated
-7. Micro-typography
+## Write like a copywriter
 
-## 1. Write the argument first
+- **A headline is 2 to 7 words with one clear idea:** a benefit (what the visitor gets), a fact with a
+  turn (a true detail set so it lands), or a promise. It has rhythm: read it aloud, and it should sound
+  like something a person says, not a catalogue entry. Two lines at most.
+- **Never a label for the section.** "Our rooms", "The menu", "December in the hall", "The 1890s post
+  house" name a drawer, not an idea. The nav and the section's id carry the label; the heading carries
+  the point. A practical section (prices, hours, a form, questions) may lead with the plain thing the
+  visitor scans for, with a fact in it: "Rooms from 140 € a night", "Open from 18:00, Tuesday to
+  Saturday".
+- **The lead says what it means for the visitor,** one sentence, 18 words at most. It adds what the
+  headline leaves out (the category, the place, the mechanism), never restates it.
+- **A section holds 40 words at most beside its heading.** Cut repeated claims first, then let a
+  picture, a price or the product's own screen say the rest. A card is one line of 18 words at most.
+- **Neighbouring headings never repeat a noun.** "Sixteen rooms panelled in pine" then "Rooms for
+  families" reads as a list; find the second idea. Two headings never share a key phrase anywhere.
+- **Specific nouns and verbs over adjectives.** "Rolled by hand at four" beats "delicious fresh pasta".
+  One adjective a line at most, and never a virtue word about the client (honest, calm, quiet, simply).
+- **Mix the shapes.** A short claim, a number, a question in the FAQ, one odd line in the register:
+  a page whose headings share one shape reads as a form.
+- **The test:** could a competitor put this heading on their page unchanged? Then it says nothing yet.
+  Would the owner say it to a customer at the door? If not, rewrite it.
 
-Answer in one line each, in a scratch note:
+Five lines from round 20, flat and rewritten (same facts, nothing invented):
 
-- Who is reading, and what do they already know?
-- What is this, said the way its maker would say it to a friend?
-- What single thing should the reader believe after one screen?
-- What would make them believe it (a picture of the thing, a number, a name, a demonstration)?
-- What do they do next?
+| Flat (a label or a list) | With voice | Why |
+| --- | --- | --- |
+| Sixteen rooms panelled in pine | Sixteen rooms. All of them pine. | the fact with a turn: the count, then the surprise |
+| Half board from the valley | Two meals a day, all from the valley | what the guest gets, said the way a host says it |
+| The 1890s post house | Guests have stopped here since the 1890s | a label becomes a fact with a story in it |
+| Plates, bowls and cups for your table | Set a whole table in one order | the benefit, not the inventory |
+| December in the hall | Five nights out in December | a promise with its number, not a drawer name |
 
-Then list the page as claims, one per section, each with its proof:
+## The hero
 
+1. **The hero, its h1 and lead together, tells a stranger in five seconds what is sold and where or
+   for whom.** The h1 takes one of the 14 hero forms of `copy-moves.md`, chosen on purpose and written
+   on the voice card, 2 to 7 words; the category and the place or buyer go in the lead when the h1
+   leaves them out. For a game: its name, genre and release date or status from the brief. A bare
+   category label as the h1 ("Yoga studio in Brooklyn") is what this replaces: copy-lint WARNs it unless
+   the voice card chose that form (9 or 12). A headline is a message, a claim or a sentence, never a list of names:
+   not the doors as the h1 ("Waldviertel Graz Linz", r25 Feld; "Library Kindergarten Music school", r24), not the
+   rooms, places or dishes in a row; the doors hero sets them as links under its headline, and its lead names the
+   client and what it does ("Ofenhaus, a wood-oven bakery in Freiburg"). copy-headline FAILs an h1 of two links or
+   more and an h1 of names alone (every word capitalised, not the client's name), whatever the lead says (clean-9c).
+2. **The first screen holds one hard fact:** a number, a place, a price or a date; the brief's, else an
+   assumed one marked `data-assumed` (opening hours or the district).
+3. **At most 32 words** with the headline, the lead and the terms. A place's lead is the fact and
+   today's hours, 80 characters at most ("Sourdough, rye and cardamom buns from 7:30, Tuesday to
+   Sunday."); a hotel's the rooms and the town.
+4. **One brand line a page at most:** the page's one figure of speech, pun or mantra, with a fact in
+   the line under it; it may be the h1 when the voice card's hero form is one (6, 13).
+
+## Buttons and actions
+
+- **A verb plus what the visitor gets,** 1 to 5 words: book, buy, order, pre-order, reserve, try,
+  start, get, download, compare, see, watch, read, find, join, subscribe, sign up, contact, configure,
+  add, send, email, request. A bare noun only where the link opens that thing. Never "Learn more",
+  "Read more", "Discover", "Explore", "More" or "Click here".
+- **Few actions, one wording each:** at most 2 in the hero (one on a place), 10 different labels a
+  page. The main action names the transaction (Book a room, Order a cake, Start a free trial; on a
+  place the brief's order or booking, else Get directions) and reads the same in the nav, hero, phone
+  bar and form. One screen shows it twice at most (a third copy FAILs [action-repeat]). The headings
+  around a button never borrow its words.
+- **The close's heading says something new:** the hero's promise with one fact the page earned, the
+  admission turned into a reason ("Closed Mondays. Every other day the oven is lit by six."), a time or
+  a price, a low-pressure exit, or a bookend (the hero's words or object back, with the fact the page
+  earned). Never the heading or button of the section above it [copy-close-repeat], never only its own
+  button as a heading [copy-close-ask].
+- **Links** go where their label says (`#rooms` or a page that exists); never "here", never two labels
+  for one target. Sign-up, starting free, opening an app, downloads, store purchases and booking
+  through a named service are link buttons: the supplied address, or a reserved one such as
+  `https://app.brand.example/signup` with `data-needs="sign-up address"`, listed first under "Client
+  must supply". (A service the ask names to avoid, "book direct instead of through booking.com", is a
+  send.)
+- **Forms** for an enquiry, slot booking, pre-order, demo request or newsletter. A demo, call or
+  consultation is an enquiry (name, work email, company, an optional message) unless the brief has
+  visitors pick a time. With a receiving address the submit is the main action word for word; with
+  none the form's action stays `mailto:` and the button says the main action and that an email opens:
+  "Book a table by email", "Email the order" (a contact form: "Write to the studio"). No line under it.
+  A label says what goes in ("Arrival", "Guests"); an error names the field and what to type ("Write the
+  day you want to come"); the sent line names what was sent in the button's words ("Your table request
+  is in. We reply within a day."). The rest: `system.md`, Forms. Newsletter: once, in or just above the
+  footer, an email field only, never in a modal.
+
+## The copy notes
+
+Before the page, write `.taste-skill/copy.md` beside `index.html`: copy this block, fill every line
+from the brief, then write the page from the draft. A fact the page needs and the brief leaves out is
+assumed and written under `Assumed:` (Facts, below); proof the brief lacks goes to the last list,
+never onto the page. copy-lint checks that the voice card's fields hold a value.
+
+```markdown
+# Copy notes: <brand>
+
+## Fact sheet
+What it is: <one plain sentence, no adjective>
+Category: <the plain words for what is sold, as passed to --category>
+For whom: <the best-fit buyer>  Not for: <who should look elsewhere>
+Instead today: <what they do now: a spreadsheet, the big rival, the bakery across town, nothing>
+True difference: <what is true here and not elsewhere, and its proof from the brief>
+Numbers: <each figure the brief gives, with where it came from; none invented>
+People: <names and roles the brief gives, or none>
+Odd true details: <history, an object, a ritual, a house word, the awkward bit, from the brief>
+Offer: <price, trial, booking terms, the one action>
+Products: <plain nouns for what is sold and shown>
+Assumed: <working facts the brief leaves out, their values and where each is marked data-assumed>
+
+Asks:
+- <ask> -> #<id> : <outcome>
+
+## Six questions, answered from the brief
+1. Who switched to them from what, and why? <answer, or: not in the brief>
+2. The one number they would bet the business on? <answer>
+3. The objection buyers raise most? <answer>
+4. What are they bad at, or not for? <answer>
+5. A strange true detail of how they work? <answer>
+6. Three real customer messages? <quotes from the brief, or: not in the brief>
+
+## Story
+Shape: <id from library/stories.json, and why the brief fits it>
+Thread: <the one record, object, person or time that travels; its name and numbers>
+Turn: #<the section where something changes> | <its kind> | <what changes> | axis: <from> → <to> (after the plan: its move line's axis, each end the brief's or marked Assumed)
+Bookend: <what the close brings back from the hero, and what it adds>
+Short: <include only when quoting the brief’s request for a small page>
+Spine:
+- H1: <hero line> | beat: <id> | section: #<the hero section's id, or main's>
+- <h2 of section 2> | beat: <dealt id> | section: #<id> | joins the previous by: <so / but / then / until / which means>
+- ...
+- Close: <the close's heading> | beat: <id> | section: #<close-id>
+
+## Voice card
+Register: <number and name from copy-registers.md, and why it fits>
+Hero form: <number and name from copy-moves.md, and why; not the form of the last page you wrote>
+Admission: <the one limit the page says plainly: closed Mondays, iPhone only, no lift>
+Enemy: <a habit or a category the page pushes against, never the reader>
+Customer words: <the buyer's own phrase, from the brief; else how a buyer of this trade says the problem>
+Pairs: <two pairs, such as: exact, not cold; sure, not loud>
+Person: <"you" for what the buyer gets, "we" for the work>
+Humour: <where it may go (the microcopy), and where never (prices, the hero of a serious purchase)>
+House words: <the brief's own nouns, the same word every time>
+Never: <three habits this voice avoids>
+Five seconds: <what a stranger says after reading only the hero: what is sold, where or for whom>
+
+## Draft
+H1: <the hero line in the chosen form, 2 to 7 words>
+Lead: <what it means for the visitor, 18 words at most; a place: the fact and today's hours>
+Button: <verb and object>
+H2: <each section's heading (2 to 7 words, one idea, never a label), then its lines (40 running words at most)>
+Body: <...>
+H2: <the close: something new, never the ask of the section above>
+Button: <the main action, the same words as the hero's>
+Error: <a form error in the register>
+Sent: <the sent line in the button's words>
+Footer: <the facts line>
+
+## Client must supply
+- <each fact the client must send or confirm (every assumed one, the street, the photographs, any proof), as [NEED: what]; a [NEED] never reaches the page>
 ```
-1. It is a three-legged oak stool, made to order.             → the stool, large
-2. Each seat is cut from one board, so the grain is yours.    → three close-ups
-3. It takes six weeks, and you can follow it.                 → the stages, photographed
-4. It costs 240 and is delivered by the maker.                → price, button
-```
 
-A section with no claim is filler; delete it. This is also how you escape the stock order of
-hero, logos, features, testimonial, pricing, call to action: the order of the argument is the order of
-the page.
+Write each ask at its target (`- Book a double room -> #booking : send`): `play` for media, `go` for a
+product destination, `send` for a form, `file` for a download, `show` for on-page content ("Tell our
+story", "show how it plays" and "meet the bosses" each need a `show` mapped to the section that
+answers). Label each draft line with its part (`H1:`, `Lead:`, `Button:`) and lint it:
+`node <skill>/scripts/copy-lint.mjs .taste-skill/copy.md`.
 
-## 2. The two-line headline
+## Facts: what may be assumed
 
-A headline is a title. It is held in one glance. On the studied gallery sites the hero headline has a
-median of 5 words and 70% sit on one or two lines at desktop width. Every headline on your page, at
-every viewport, fits in **two lines or fewer**. `inspect.mjs` measures this at 1440, 768 and 390 pixels
-and fails the page otherwise.
+- **Prices come only from the brief** (and the fact sheet's sums of its rates); a price is never
+  assumed. A shop, menu or price list whose brief gives none still shows each item with its price's
+  place, `<span data-price="to-fill">€ –</span>`, each listed under "Client must supply". A guesthouse
+  may derive a rate per room from the brief's rate, never under its "from", written in the fact sheet
+  on one line (`Rates: from €140 (brief); balcony room €165, family room €230, derived from it`).
+- **Assumed working facts** (opening hours, menu items, a district, room or breakfast details) are
+  marked `data-assumed` and listed in the notes and the report. Durations, delivery and response times
+  and discounts only when the brief gives them.
+- **Never held back:** no "Price on request", no "the street address comes with your confirmation
+  email", no note about the client, the brief or the build ("client to confirm"), no `[NEED]` on the
+  page [copy-withheld, copy-residue]. When the brief itself says its prices are on request, keep its
+  words and waive the hit with the brief as the reason.
+- **Never assumed: proof and people.** No invented reviews, ratings, quotes, testimonials, customers
+  or customer counts, clients, awards, certifications, press lines, named people or portraits, result
+  figures ("3x faster"), house numbers, postcodes or real-format phone numbers. Customer logos only
+  for real customers the brief names; a real tool keeps its real icon (`icons.md`). Without proof: a
+  strip of plain facts, or the product working on the reader's own case, labelled once as an example.
+- **No pressure:** no invented urgency or scarcity ("only 3 left", a countdown) unless the brief gives
+  the real stock or date; never a legal, medical or financial caveat cut for rhythm.
+- **A made-up client** (a demo or test brief): a few odd details may be invented, fewer than feel
+  natural, one a little unflattering, each listed as assumed. Still never a figure, a quote, a review,
+  a customer or an award.
+- **Example data:** one small "Example" in the page's first working window, never on each object.
+  Public totals only from confirmed prices.
+- **No placeholders:** no brackets, lorem ipsum, "to be added", kit sample text, links to `#`. "Coming
+  soon" only for what the brief says is coming.
+- **Numbers** sit in sentences with their unit ("4.5 hours a week"), uneven where real. A claim that
+  needs a source gets a numbered footnote near the footer.
+- **Each fact once:** an opening time, a price or an address has one value and one wording, repeated
+  word for word only where it belongs (the hero, the visit panel, the phone sheet, the close, the
+  footer).
+- **Pictures:** no caption that explains, apologises for or labels a picture; a work, room or product
+  may carry one `.fact-line` (name, place, size, year or price, 60 characters at most).
+- **Credits:** one line at the end of the footer naming only the sources, as `photos.mjs credits`
+  prints it ("Photographs via Unsplash and Wikimedia Commons", 110 characters at most), linking the
+  credits list; never a credit link per photograph. A page with real logos adds "Product names and
+  logos are trademarks of their owners".
 
-The constraint is arithmetic, so do it before you fall in love with a sentence:
+## Contacts the brief does not give
 
-```
-characters per line ≈ line width in px ÷ (font size in px × k)
+What the brief gives is printed exactly. Each kind is separate.
 
-k ≈ 0.40  condensed faces
-k ≈ 0.50  most grotesks and serifs at display size, tight tracking
-k ≈ 0.58  wide / extended faces, all-caps settings
-```
+- **Address:** a street and a district only ("Elmgatan, Malmö-Möllevången"), never a house number, a
+  postcode or coordinates; one street address a page (the visit block and the footer). No street in the
+  brief: the district with "See the area"; only a town: a plausible district marked `data-assumed`.
+  Never an invented street, never "the address comes later".
+- **Maps:** none loads with the page. Get directions opens
+  `https://www.openstreetmap.org/search?query=<street>+<district>`; no street: "See the area" with
+  `?query=<district>+<town>`; only a town: no map link at all [map-link]. A drawn map only for a street
+  the brief gives; never an iframe.
+- **Phone:** none unless the brief gives one (no `tel:`, no Call button); a "Request a call" form may
+  stand in.
+- **No imprint and no company details** (register number, VAT id, managing director) unless the brief
+  gives them. The legal row: the brand, the year, Privacy, Terms, the credits line.
+- **Email:** a form, or a button ("Email us") whose `mailto:` is on `.example`; never a printed email
+  address, domain or social handle. `.socials` stays empty unless the brief gives the accounts.
+- **Names are coined,** not dictionary words, not a business that exists and not one models keep
+  coining (Kestrel, Halcyon, Lumen, Nimbus, Fieldnote: `copy-tells.md`; copy-lint FAILs one as the
+  page's own name). Search a coined name with its trade and as a domain; if a business of that trade
+  or a famous person has it in the first 10 results, coin another. Write each query and result in
+  `names.json` beside the page (`"searched": false` with no search tool); a name the brief gives goes
+  there as `{"name": "Kestrel", "coined": false, "source": "the brief"}`. Person names only from the
+  brief.
 
-| Where | Line width | Size | Per line | Two-line budget |
-| --- | --- | --- | --- | --- |
-| Phone 390, 20px gutters | 350px | 44px | ~16 | **~32 characters** |
-| Phone 390, 20px gutters | 350px | 34px | ~21 | ~42 characters |
-| Tablet 768 | 690px | 64px | ~22 | ~44 characters |
-| Desktop, 12-col measure | 1100px | 104px | ~21 | ~42 characters |
-| Desktop, half width | 620px | 72px | ~17 | ~34 characters |
+## Banned
 
-So a hero headline of **about 32 characters or fewer** (four to six words) survives everywhere at a
-confident size. Up to about 42 works if the phone size comes down to the mid-30s. Past that you are
-writing a sentence; move the rest into the supporting line.
+Labels as headings; metaphors and "where X meets Y" (the one brand line aside); a slogan, greeting or
+boast in the hero the voice card did not choose, or one with no fact beside it; questions as headings
+outside the FAQ and the close; exclamation marks; all-caps labels; invented capitalised concepts; mood
+paragraphs; filler (seamless, effortless, cutting-edge, unlock, elevate, reimagine, game-changing,
+powerful, robust, and the rest of `copy-tells.md`); virtue words about the client (honest, calm,
+quiet, actually, simply); a sign-off or a pun in the footer; the model's default voice
+(`copy-voice.md` section 2).
 
-Controlling the break:
+## copy-lint
 
-- Give the headline a `max-width` in `ch` so it breaks where you intend, and add
-  `text-wrap: balance` so two lines come out even.
-- Where the break matters (it usually does), author it: `Stools for<br> small kitchens`. Check the
-  phone screenshot; if an authored line wraps there, hide the `<br>` under a breakpoint or shorten.
-- Never fix a long headline only by shrinking it. A timid 28px headline of nine words is worse than
-  five words at 64px.
-- Avoid a single orphan word on line two. Rebalance by cutting a word, not by nudging the width.
-
-Section headings follow the same rule and are shorter: two to five words.
-
-**A statement is not a headline.** An intro sentence or a quotation set large (the manifesto line
-after the hero, a testimonial) is a paragraph: mark it up as `<p>` or `<blockquote>`, keep it to about
-25 words, and set it at statement size, which the inspector takes as 36px or less on desktop, 32px on
-a tablet and 24px on a phone. It may then run to about three lines (four on a phone). Set larger than
-that, or marked up as a heading, or placed as the main line of the first screen, it is a headline and
-gets two lines. In blind judging, a sentence set big over three or more lines was read as a long
-headline every time, whatever its markup; if the words matter that much, cut them to a two-line
-headline instead.
-
-## 3. Headline shapes that work
-
-All seen repeatedly on the gallery sites. Pick the plainest one that is true.
-
-- **The name.** The brand or the person, set very large, with a one-line description elsewhere.
-  Strongest when the name is short and the subject is visual (studios, restaurants, hotels, people).
-- **What it is.** "A vinyl shelf in your pocket." "Furniture for small rooms." Category, stated with
-  one specific word.
-- **The claim.** "Your bank won't do this." One sentence a competitor could not sign.
-- **The instruction.** "Understand your money." Verb first, short.
-- **The place or the moment.** "Antarctica." "Lisbon, since 1984." For hospitality, events, travel.
-
-Shapes to avoid, because they are the average of every landing page:
-
-- The mad-lib: "The AI-powered platform for modern teams".
-- The tricolon: "Fast. Simple. Secure." or "Plan. Build. Ship."
-- The correction: "It's not just a tool, it's a workflow". Also "More than a …".
-- "X, reimagined / redefined / made simple". "Welcome to …". "Meet …" for a product nobody has met.
-- A question the reader did not ask.
-- A headline that needs its colon: "Ledgerly: invoicing for freelancers". Drop the name, it is in the
-  navigation.
-- One word of the headline styled differently (italic, serif, coloured, underlined, in a pill).
-
-Sentence case. No full stop unless the direction's voice uses them everywhere.
-
-## 4. Supporting line, body, buttons
-
-**Supporting line.** One sentence, at most about 22 words, that says concretely what the thing is and
-who it is for. It is where the detail cut from the headline goes. It never repeats the headline in
-other words.
-
-**Body.** Short paragraphs of plain statements. Prefer the specific noun and the real number: "ships
-in a week" over "fast delivery"; "38 seats" over "intimate". Read every sentence and ask whether a
-different company could print it unchanged; if so, sharpen it or cut it.
-
-**Buttons.** Name the action or the thing: "Book a table", "See the plans", "Download for Mac".
-One to three words. The primary action keeps one name everywhere on the page. One primary button per
-screen; a second action is a plain text link. No arrow glyph on every link and button; at most one
-arrow, on the primary action, if the direction uses arrows at all.
-
-**Navigation.** The wordmark, up to five plain links, one action. Link labels are single nouns.
-
-## 5. Proof without inventing it
-
-Never invent customers, quotes from named people, press logos, user counts, ratings or benchmarks.
-Invented proof is both dishonest and a recognised tell.
-
-When the brief supplies no proof, use what is true by construction:
-
-- Show the thing itself, large. A real demonstration outranks any quote.
-- State how it works, specifically.
-- Use facts from the brief (price, place, year, materials, what is included).
-- If a testimonial or logo section is explicitly requested and no real ones exist, build the section
-  with plainly fictional sample content and say so in your final report so it is replaced before
-  launch. Do not put real company names or real people in it.
-
-**Sample details are different from proof, and they are expected.** Where the brief gives the shape of
-the content but not every detail (six rooms "from €140", "a short menu", twelve speakers), write the
-full set of plausible details: each room with a name, a bed, a view and its own rate; each dish with
-its price; each speaker with a talk title. A design can only be judged at its real density, and a page
-that shows one rate where six rooms exist looks unfinished. List every sample detail in the report so
-the client confirms or replaces it.
-
-## 6. Things that read as generated
-
-`lint.mjs` flags most of these.
-
-- Verbs and adjectives of the genre: unlock, unleash, supercharge, elevate, empower, streamline,
-  seamless, effortless, robust, cutting-edge, next-generation, world-class, all-in-one, blazing fast.
-- Labels pretending to be editorial: "Field notes", "The details", "Our philosophy", "Quietly trusted
-  by". A section heading can simply be "Pricing".
-- Furniture text: locale or time strips, "Est. 2024", coordinates, version stamps, "Scroll", "(Scroll
-  to explore)", fake photo credits, status lines such as "Available for work" with a dot, strings of
-  words separated by middle dots or slashes.
-- The em dash as a habit. One or two on a page read as writing; ten read as a model. Use a full stop.
-- Explainer captions that narrate the design: "A clean, minimal layout for…".
-- Step labels that duplicate numbers: "Step 1", "Phase 02".
-- Three parallel items everywhere: three features, three stats, three steps. Use the number the
-  content has.
-
-## 7. Micro-typography
-
-- Curly quotes and apostrophes (“ ” ’), a real ellipsis (…), an en dash for ranges (9–5).
-- Non-breaking space between a number and its unit, and before the last short word of a headline
-  when it would otherwise orphan (`&nbsp;`).
-- `font-variant-numeric: tabular-nums` where numbers line up in columns (prices, tables).
-- `text-wrap: balance` on headings, `text-wrap: pretty` on paragraphs.
-- No all-caps for anything longer than three words; if you set caps, add 0.02–0.06em tracking.
-- No text under 13px. No centred paragraphs longer than three lines. No justified text.
+`node <skill>/scripts/copy-lint.mjs index.html --kind <kind> --category "<what is sold>"` counts the
+countable tells in under a second (no browser); the gate runs it as a static check, its FAILs block.
+FAIL: no copy notes or an empty voice card field [copy-notes]; no `## Story` block [copy-story];
+residue (a `[NEED]`, a template token, markdown, chatbot lines); a fact held back [copy-withheld]; the
+old slop words and stock lines; a close that repeats the section above [copy-close-repeat]; a device
+past twice its budget; an h1 or h2 over 11 words; in the draft, a section over 40 running words beside
+its heading, a paragraph over 40, a lead over 18, the hero over 32, the page over 650 (800 on
+software) [copy-budget]. WARN: an h1 or h2 over 7 words [copy-heading-words]; a category-label h1
+[copy-h1-category]; a close heading that only restates its button [copy-close-ask]; two headings that
+share three content words, or two neighbouring headings that share a noun [copy-heading-echo]; a spine
+out of order [copy-story]; capped words, puffery, a stale year and the rest it can count. The page
+itself is measured in the browser with the same budgets (too-much-text). Fix each WARN, or keep it and
+say why in the report.

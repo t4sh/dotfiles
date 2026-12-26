@@ -66,7 +66,7 @@ else { $skipped.Add('packages (-SkipPackages)') }
 if (-not $SkipPackages) {
     Invoke-SetupStage 'PATH refresh' { & (Join-Path $PSScriptRoot 'scripts\setup-windows-path.ps1') }
     if ('all' -in $selection.Groups -or 'development' -in $selection.Groups) {
-        foreach($editor in @('code','cursor')) { Invoke-SetupStage "$editor extensions" { & (Join-Path $PSScriptRoot 'scripts\install-windows-extensions.ps1') -Editor $editor -Apply } }
+        foreach($editor in @('code','grok-build')) { Invoke-SetupStage "$editor extensions" { & (Join-Path $PSScriptRoot 'scripts\install-windows-extensions.ps1') -Editor $editor -Apply } }
     } else { $skipped.Add('editor extensions (development not selected)') }
 }
 else { $skipped.Add('editor extensions (-SkipPackages)') }
@@ -79,8 +79,6 @@ Invoke-SetupStage 'skills' { & (Join-Path $PSScriptRoot 'scripts\check-windows-s
 Invoke-SetupStage 'skill engine' { & (Join-Path $PSScriptRoot 'scripts\setup-windows-skill-engine.ps1') -Apply }
 if (-not $SkipApps -and 'all' -in $selection.Groups) { Invoke-SetupStage 'restore-apps' { & (Join-Path $PSScriptRoot 'scripts\restore-apps-windows.ps1') -Apply } }
 else { $skipped.Add('restore-apps (-SkipApps or partial app selection)') }
-if (-not $SkipApps) { Invoke-SetupStage 'Hermes skills' { & (Join-Path $PSScriptRoot 'scripts/setup-windows-hermes.ps1') -Apply -SkipMissing } }
-else { $skipped.Add('Hermes skills (-SkipApps)') }
 Write-Output "Completed: $(if ($completed.Count) { $completed -join ', ' } else { 'none' })"
 Write-Output "Failed: $(if ($failed.Count) { $failed -join ', ' } else { 'none' })"
 Write-Output "Skipped: $(if ($skipped.Count) { $skipped -join ', ' } else { 'none' })"
@@ -94,7 +92,7 @@ Write-Output "Next: dot setup-status -AppGroups '$AppGroups'; dot doctor -Strict
 $retry = @{
     packages = "dot packages -Apply -AppGroups '$AppGroups'"
     'code extensions' = 'dot extensions -Editor code -Apply'
-    'cursor extensions' = 'dot extensions -Editor cursor -Apply'
+    'grok-build extensions' = 'dot extensions -Editor grok-build -Apply'
     fonts = 'dot fonts -Apply'
     links = 'dot link'
     'Claude settings' = 'dot claude-settings -Apply'
@@ -103,7 +101,6 @@ $retry = @{
     skills = 'dot skills'
     'skill engine' = 'dot skill-engine -Apply'
     'restore-apps' = 'dot restore-apps -Apply'
-    'Hermes skills' = 'dot hermes -Apply'
 }
 foreach ($stage in $failed) { Write-Output "Retry $stage : $($retry[$stage])" }
 if ($failed.Count) { throw "Setup incomplete: $($failed -join ', '). See the failed stages above." }

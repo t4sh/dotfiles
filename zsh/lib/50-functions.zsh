@@ -128,18 +128,38 @@ find_nvmrc_up() {
   return 1
 }
 
+_dotfiles_use_node() {
+  local version="${1#v}" node_root man_dir
+  # Aliases and partial versions still need NVM's resolver. A same-version
+  # Homebrew binary also needs a switch so the project's npm tools follow NVM.
+  if [[ $version == <->.<->.<-> && -n "${NVM_DIR:-}" &&
+        "${NVM_SYMLINK_CURRENT:-}" != true &&
+        -z "${PREFIX:-}${NPM_CONFIG_PREFIX:-}${npm_config_prefix:-}" ]]; then
+    node_root="$NVM_DIR/versions/node/v$version"
+    if [[ "${commands[node]:-}" == "$node_root/bin/node" && -x "$node_root/bin/node" ]]; then
+      export NVM_BIN="$node_root/bin" NVM_INC="$node_root/include/node"
+      man_dir="$node_root/share/man"
+      if [[ -d "$man_dir" && ":${MANPATH:-}:" != *":$man_dir:"* ]]; then
+        export MANPATH="$man_dir:${MANPATH:-}"
+      fi
+      return 0
+    fi
+  fi
+  nvm use --silent "$1"
+}
+
 auto_nvm_use() {
   local nvmrc requested default_version
   if nvmrc="$(find_nvmrc_up)"; then
     requested="$(tr -d '[:space:]' < "$nvmrc")"
     if [[ -n "$requested" ]]; then
-      nvm use --silent "$requested" || return 1
+      _dotfiles_use_node "$requested" || return 1
       AUTO_NVM_ACTIVE=1
     fi
   elif (( AUTO_NVM_ACTIVE )); then
     default_version="$(tr -d '[:space:]' < "$HOME/.dotfiles/.node-version")"
     if [[ -n "$default_version" ]]; then
-      nvm use --silent "$default_version" || return 1
+      _dotfiles_use_node "$default_version" || return 1
       AUTO_NVM_ACTIVE=0
     fi
   fi

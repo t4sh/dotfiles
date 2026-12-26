@@ -63,9 +63,11 @@ Carry phase results forward through the [verification and continuity contract](.
 
 ## Skill authoring
 
-Default: `skill-architect` for authoring and evaluating skills. Explicit requests select compatible installed skills; otherwise `skill-creator` and Skill Development are references. Preserve scope, authorization, and quality.
+Propose a new skill only for a recurring, verified procedure no existing owner covers. Prefer scripts for deterministic steps and project memory for local decisions. Creation requires authorization.
 
-Every new or substantively updated shared skill must provide:
+Use `skill-architect` for authoring and evaluation. Keep `skill-creator` reference-only unless requested by name.
+
+New or substantially revised shared skills require:
 
 - a concrete trigger and scope;
 - a reusable procedure with checkable completion criteria;
@@ -86,7 +88,7 @@ Use `system-design` when the requested interface is a module or API boundary. Wh
 
 | Request | Primary owner |
 | --- | --- |
-| Pinned Vercel guidelines (explicit review) | `web-design-guidelines` |
+| Explicit Vercel UI compliance | [Interface review](interface/review.md) |
 | Whole-codebase bugs, security, performance, tests, architecture, roadmap, or executor-ready plans | `improve` |
 
 Use `web-design-guidelines` only for an explicit pinned-guidelines review. When asked for current guidance, verify upstream or disclose uncertainty. `improve` is a read-only advisor and plan author, not an interface implementer.

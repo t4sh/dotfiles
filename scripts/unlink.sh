@@ -36,7 +36,7 @@ echo "Removing dotfile symlinks declared in $MANIFEST..."
 # Reverse order so child links (e.g. ~/.claude/*) are removed before their parent (~/.agents).
 # Use a Bash 3.2-compatible read loop (macOS /bin/bash) instead of mapfile.
 lines=()
-while IFS= read -r line; do
+while IFS= read -r line || [[ -n "$line" ]]; do
     [[ -z "$line" || "$line" =~ ^[[:space:]]*# ]] && continue
     lines+=("$line")
 done < "$MANIFEST"

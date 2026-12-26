@@ -9,7 +9,7 @@ Activate when code, config, automation, data transforms, or generated artifacts 
 - **Keep merge checks conditional.** Merge-time CI/CD emulation and fallback check selection follow [Merge verification](lifecycle/integration.md#merge-verification). Ordinary change verification does not authorize a full integration suite.
 - **Do not claim unrun checks.** Report exactly what passed, failed, or was skipped. If a check could not run because of missing deps, network, credentials, time, or sandbox limits, say so plainly.
 - **Investigate failures in scope.** If a verification command fails, determine whether the failure is caused by your change, pre-existing state, environment, or an unrelated area before reporting it.
-- **Stop when acceptance is met.** Reuse passing evidence for unchanged inputs. Once required checks pass and concrete concerns are resolved, finish; further reviews, tests, reports, or process changes need a specific unresolved reason.
+- **Stop when acceptance is met.** Reuse passing evidence for unchanged inputs. Confirmation-only reviews read existing CI and compare inputs. Further reviews, tests, reports, or process changes need a specific unresolved reason. Skip unrequested benchmarks/comparisons unless risk justifies them.
 - **Keep evidence concise.** Summarize the important command names and outcomes; include raw output only when the specific lines explain the result.
 
 ## Evidence and test value

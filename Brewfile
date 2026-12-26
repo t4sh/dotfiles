@@ -48,7 +48,6 @@ brew "findutils"
 brew "fzf"
 # GitHub command-line tool
 brew "gh"
-brew "glab" # Official portable release on Windows; see config/windows-glab.json
 # Interpreter for PostScript and PDF
 brew "ghostscript"
 # Distributed revision control system
@@ -65,6 +64,8 @@ brew "git-flow-next"
 brew "git-lfs"
 # Audit git repos for secrets
 brew "gitleaks"
+# Open-source GitLab command-line tool
+brew "glab"
 # GNU Privacy Guard (OpenPGP)
 brew "gnupg"
 # Apache HTTP server
@@ -151,6 +152,8 @@ cask "betterzip"
 cask "bloopemail"
 # AI-native design tool
 cask "brilliant"
+# Email client with an AI assistant
+cask "bytemail"
 # Design tool
 cask "canva"
 # OpenAI's official ChatGPT desktop app
@@ -169,16 +172,12 @@ cask "codex"
 cask "craft"
 # AI assistant for connecting and working across data sources
 cask "craft-agents"
-# Write, edit, and chat about your code with AI
-cask "cursor"
 # Server and cloud storage browser
 cask "cyberduck"
 # Disk space visualiser
 cask "daisydisk"
 # Mouse and keyboard sharing utility
 cask "deskflow/tap/deskflow", trusted: true
-# Utilities designed to make common development tasks easier
-cask "devtoys"
 # Voice and text chat software
 cask "discord"
 # Window peeking utility app
@@ -189,45 +188,85 @@ cask "duckduckgo"
 cask "figma"
 # Web browser
 cask "firefox"
+# Neo-grotesque sans serif typeface by Vernon Adams
 cask "font-anton"
+# Handwritten typeface by Kimberly Geswein
 cask "font-architects-daughter"
+# Display typeface by Vernon Adams
 cask "font-bangers"
+# Old-style serif typeface for Kannada and Latin
 cask "font-benne"
+# Humanist slab serif typeface by TypeTogether
 cask "font-bree-serif"
+# Informal script typeface for Latin and Cyrillic
 cask "font-caveat"
+# Upright script typeface by Impallari Type
 cask "font-caveat-brush"
+# Unicode versions of the Computer Modern typefaces used in TeX
 cask "font-computer-modern"
+# Geometric sans serif designed for the Cooper Hewitt design museum
 cask "font-cooper-hewitt"
+# Sans serif typeface with variable weight
 cask "font-darker-grotesque"
+# Modern-face serif typeface with variable weight
 cask "font-domine"
+# Fira Code patched with Nerd Fonts developer icons
 cask "font-fira-code-nerd-font"
+# Fira patched with Nerd Fonts developer icons
 cask "font-fira-mono-nerd-font"
+# Neo-grotesque sans serif typeface for Latin and Cyrillic
 cask "font-geist"
+# Monospaced typeface for Latin and Cyrillic
 cask "font-geist-mono"
+# Informal script typeface by HT Fonts
 cask "font-gochi-hand"
+# Old-style serif typeface by Barry Schwartz
 cask "font-goudy-bookletter-1911"
+# Humanist sans serif typeface for Devanagari and Latin
 cask "font-hind"
+# Grotesque sans serif typeface
 cask "font-hubot-sans"
+# Monospaced typeface for Latin and Cyrillic
 cask "font-ibm-plex-mono"
+# Neo-grotesque sans serif typeface for Devanagari and Latin
 cask "font-ibm-plex-sans-devanagari"
+# Sans serif designed for interface text on screens
 cask "font-inter"
+# Humanist sans serif from the League of Moveable Type
 cask "font-junction"
+# Upright script typeface by Astigmatic
 cask "font-just-another-hand"
+# Brush script typeface for Devanagari and Latin
 cask "font-kalam"
+# Grotesque sans serif typeface
 cask "font-league-gothic"
+# Monospaced typeface from the League of Moveable Type
 cask "font-league-mono"
+# Handwritten typeface by Haley Fiege
 cask "font-league-script"
+# Geometric sans serif typeface with variable weight
 cask "font-league-spartan"
+# Text fonts metrically compatible with Arial, Times New Roman and Courier New
 cask "font-liberation"
+# Grotesque sans serif typeface
 cask "font-mona-sans"
+# Slab serif display typeface by Jos Buivenga
 cask "font-museo"
+# Extended Computer Modern family for text and mathematics
 cask "font-new-computer-modern"
+# Sans serif typeface with variable weight
 cask "font-orbitron"
+# Tall condensed sans serif for display lettering
 cask "font-ostrich-sans"
+# Grotesque sans serif typeface for Latin and Cyrillic
 cask "font-oswald"
+# Variable sans serif inspired by Swiss neo-grotesque typefaces
 cask "font-overused-grotesk"
+# Serif typeface by Barry Schwartz
 cask "font-prociono"
+# Neo-grotesque sans serif typeface for Latin, Greek and Cyrillic
 cask "font-roboto-flex"
+# Geometric sans serif from the Indian Type Foundry
 cask "font-satoshi"
 # Tool that helps teams design every part of the product experience
 cask "framer"
@@ -237,14 +276,14 @@ cask "gcloud-cli"
 cask "google-chrome"
 # Native desktop AI assistant from Google
 cask "google-gemini"
+# AI coding editor, formerly Cursor
+cask "grok-build-app"
 # Desktop automation application
 cask "hammerspoon"
 # Open-source video transcoder
 cask "handbrake-app"
 # Chromium-based web browser
 cask "helium-browser"
-# Open-source desktop AI agent
-cask "hermes-desktop"
 # Free and open-source media player
 cask "iina"
 # Tool to optimise images to a smaller size
@@ -299,12 +338,10 @@ cask "raindropio"
 cask "raycast"
 # Move and resize windows using keyboard shortcuts or snap areas
 cask "rectangle"
-# Browse and inspect Apple's system icons
+# Tool that provides consistent, highly configurable symbols for apps
 cask "sf-symbols"
 # Screenshot measurement and annotation tool
 cask "shottr"
-# Package manager and inference UI for Stable Diffusion
-cask "stability-matrix"
 # Text editor for code, markup and prose
 cask "sublime-text"
 # Application for inspecting installer packages
@@ -330,19 +367,17 @@ cask "zoom"
 mas "Ahrefs SEO Toolbar", id: 6499265972
 mas "Arattai", id: 1522469944
 mas "Battery Indicator", id: 1206020918
-mas "CDRViewer", id: 600067300
 mas "Color Picker", id: 1545870783
 mas "Dato", id: 1470584107
 mas "Gapplin", id: 768053424
-mas "Gifski", id: 1351639930
 mas "HP", id: 1474276998
 mas "HP Easy Scan", id: 967004861
 mas "Keynote", id: 409183694
 mas "Keynote", id: 361285480
 mas "Kindle", id: 302584613
 mas "Lungo", id: 1263070803
-mas "Numbers", id: 361304891
 mas "Numbers", id: 409203825
+mas "Numbers", id: 361304891
 mas "Pages", id: 409201541
 mas "Pages", id: 361309726
 mas "Prime Video", id: 545519333
@@ -360,7 +395,6 @@ vscode "adamwalzer.scss-lint"
 vscode "ahmadalli.vscode-nginx-conf"
 vscode "andrejunges.handlebars"
 vscode "antfu.icons-carbon"
-vscode "anthropic.claude-code"
 vscode "astro-build.astro-vscode"
 vscode "bbugh.change-color-format"
 vscode "bradlc.vscode-tailwindcss"
@@ -389,7 +423,6 @@ vscode "github.codespaces"
 vscode "github.remotehub"
 vscode "github.vscode-github-actions"
 vscode "github.vscode-pull-request-github"
-vscode "google.geminicodeassist"
 vscode "humao.rest-client"
 vscode "ibm.output-colorizer"
 vscode "jacobcofman.changelog"
@@ -429,8 +462,6 @@ vscode "ms-vscode.remote-repositories"
 vscode "ms-vscode.sublime-keybindings"
 vscode "ms-vscode.vscode-chat-customizations-evaluations"
 vscode "nize.oklch-preview"
-vscode "openai.chatgpt"
-vscode "openai.codex-audio"
 vscode "paulmolluzzo.convert-css-in-js"
 vscode "pflannery.vscode-versionlens"
 vscode "pranaygp.vscode-css-peek"
@@ -456,10 +487,10 @@ vscode "tyriar.sort-lines"
 vscode "unifiedjs.vscode-mdx"
 vscode "vunguyentuan.vscode-css-variables"
 vscode "vunguyentuan.vscode-postcss"
-vscode "yesho.pi-coding-agent-vscode"
 vscode "william-voyek.vscode-nginx"
 vscode "xabikos.javascriptsnippets"
 vscode "yatki.vscode-surround"
+vscode "yesho.pi-coding-agent-vscode"
 vscode "yoavbls.pretty-ts-errors"
 vscode "yzhang.markdown-all-in-one"
 vscode "zignd.html-css-class-completion"

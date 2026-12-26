@@ -10,9 +10,9 @@
 ComposioHQ/awesome-claude-skills	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 DietrichGebert/ponytail	MIT	GitHub repo root LICENSE; fetched 2026-08-24
 Leonxlnx/imagegen-skills	MIT	https://github.com/Leonxlnx/imagegen-skills/blob/main/LICENSE; inspected 2026-10-19
-Leonxlnx/taste-skill	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
+Leonxlnx/taste-skill	MIT	agents/skill-licenses/Leonxlnx/taste-skill/LICENSE; verified at upstream bada7b70eb0c0f0d59ebfeac5c3022d54646b0eb; retain third-party asset credits and terms
 NVIDIA/SkillSpector	Apache-2.0	agents/skill-licenses/NVIDIA/SkillSpector/LICENSE; verified at upstream 48e0f942ea1f5fdb7aa096a6f65a0adeda2ecc4e
-anthropics/knowledge-work-plugins	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
+anthropics/knowledge-work-plugins	Apache-2.0	agents/skill-licenses/anthropics/knowledge-work-plugins/LICENSE; verified at upstream 8c4d3998a134409430a7596fff7167de6260ed16
 arvindrk/extract-design-system	MIT	https://github.com/arvindrk/extract-design-system/blob/main/LICENSE; inspected 2026-10-15
 benjitaylor/agentation	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 cerico/macfair	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
@@ -23,6 +23,7 @@ emilkowalski/skills	MIT	agents/skill-licenses/emilkowalski/skills/LICENSE; verif
 firebenders/sync-figma-token-skill	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 github/awesome-copilot	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 gustavo-fior/craft	MIT	https://github.com/gustavo-fior/craft/blob/586e23b34b9c27e48b2ad8be660c67db587f26ad/README.md#license; inspected 2026-11-08
+ibelick/skills	MIT	agents/skill-licenses/ibelick/skills/LICENSE; verified at upstream 62ac2c76e189f040b8088e45be3ff4508b04f1b1
 index-how/vocabulary	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 jakubkrehel/skills	MIT	agents/skill-licenses/jakubkrehel/skills/LICENSE; verified at upstream 547d415dc10a23e66088eba5aa6664e6e772432c
 josiahsiegel/claude-plugin-marketplace	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
@@ -51,3 +52,4 @@ cloudflare/skills	Apache-2.0	https://github.com/cloudflare/skills/blob/86505e44f
 GoogleChrome/modern-web-guidance	Apache-2.0	agents/skill-licenses/GoogleChrome/modern-web-guidance/LICENSE; verified at upstream 64a6d708f5a43f2cd3fde5d4d7db3905ba1bdf65
 shadcn-ui/ui	MIT	https://github.com/shadcn-ui/ui/blob/ba1503c64472b82256d9de95e2e62c5901a38e8b/LICENSE.md; inspected 2026-10-20
 obsidianmd/obsidian-skills	MIT	agents/skill-licenses/obsidianmd/obsidian-skills/LICENSE; upstream plugins/obsidian/LICENSE at 9c9560a870fd490b0e1a847f2c8401a50e2d931d
+elyx-design/agents	MIT	agents/skill-licenses/elyx-design/agents/LICENSE; verified at upstream fd046b31fc61d99fc56b56adb6c8f107e9ddb157

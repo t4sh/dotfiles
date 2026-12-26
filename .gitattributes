@@ -10,3 +10,4 @@
 # Preserve these vendored upstream files verbatim, including their whitespace.
 agents/skills/copywriting/references/copy-frameworks.md whitespace=-blank-at-eol
 agents/skills/hallmark/references/component-cookbook.md whitespace=-blank-at-eof
+agents/skills/stageshow/kit/brands/discover.svg -text whitespace=cr-at-eol

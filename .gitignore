@@ -3,6 +3,10 @@
 ._*
 Thumbs.db
 
+# Preserve the upstream Taste icon assets even with case-insensitive Icon? ignores.
+!/agents/skills/design-taste-frontend/assets/**/icons/
+!/agents/skills/design-taste-frontend/assets/**/icons/**
+
 # Local-only secrets and machine state
 *.secret*
 *.pem
@@ -16,6 +20,7 @@ backup.manifest
 backup.destination
 .dotfiles-local/
 config/macos-preferences.json
+/config/claude/private-skill-overrides.json
 
 # Vault-backed app exports and licensed prefs
 ssh/config
@@ -25,6 +30,7 @@ apps/transmit/
 apps/raycast/
 apps/shottr/
 apps/sublime-text/Theme - Monokai Pro.sublime-settings
+/apps/elyx/agent-settings.json
 
 # Editor
 *.swp
@@ -61,6 +67,7 @@ git/hooks/
 
 # Claude account-skill cache written via the ~/.claude/skills link.
 /agents/skills/synced/
+/agents/skills/tower
 
 # Local isolated checkouts, never configuration payload.
 .worktrees/

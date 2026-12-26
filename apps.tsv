@@ -22,11 +22,9 @@ net.pornel.ImageOptim	ImageOptim	apps/imageoptim/imageoptim.plist
 com.titanium.OnyX	OnyX	apps/onyx/onyx.plist
 com.sindresorhus.Velja	Velja	apps/velja/velja.plist
 com.sindresorhus.Color-Picker	Color Picker	apps/color-picker/color-picker.plist
-com.sindresorhus.Gifski	Gifski	apps/gifski/gifski.plist
 com.sindresorhus.Battery-Indicator	Battery Indicator	apps/battery-indicator/battery-indicator.plist
 com.sindresorhus.Lungo	Lungo	apps/lungo/lungo.plist
 com.wolfrosch.Gapplin	Gapplin	apps/gapplin/gapplin.plist
-com.devtoys	DevToys	apps/devtoys/devtoys.plist
 com.alienator88.Pearcleaner	Pearcleaner	apps/pearcleaner/pearcleaner.plist
 
 # macOS system UX domains — too deeply nested to hand-write in macos/defaults.sh,

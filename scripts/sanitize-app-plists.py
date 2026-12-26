@@ -29,7 +29,6 @@ LOCAL_KEYS = {
         "NSOSPLastRootDirectory",
     ),
     "apps/clop/clop.plist": ("workdir", "imageDirs", "videoDirs", "NSOSPLastRootDirectory"),
-    "apps/gifski/gifski.plist": ("previousSaveDirectory", "NSOSPLastRootDirectory"),
     # Restore takes IINA's output folder from the selected screenshot policy.
     "apps/iina/iina.plist": ("screenShotFolder", "NSOSPLastRootDirectory", "iinaLastPlayedFilePath"),
     "apps/pearcleaner/pearcleaner.plist": ("settings.folders.apps", "settings.lipo.excludedApps"),
