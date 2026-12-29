@@ -17,6 +17,13 @@ fi
   exit 1
 }
 
+# Counting files alone misses a deleted hook when another one remains.
+missing="$(git -C "$DOTFILES" ls-files --deleted -- "$EXPECTED")"
+if [[ -n "$missing" ]]; then
+  echo "managed hook missing from checkout: run git status -- $EXPECTED" >&2
+  exit 1
+fi
+
 found=0
 while IFS= read -r -d '' hook; do
   found=$((found + 1))

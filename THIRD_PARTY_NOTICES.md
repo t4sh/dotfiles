@@ -19,6 +19,7 @@ License texts for the following upstream repositories are included with their sk
 - [NVIDIA/SkillSpector](agents/skill-licenses/NVIDIA/SkillSpector/LICENSE) · [Upstream dependency notices](https://github.com/NVIDIA/SkillSpector/blob/48e0f942ea1f5fdb7aa096a6f65a0adeda2ecc4e/THIRD_PARTY_NOTICES.md)
 - [pbakaus/impeccable](agents/skill-licenses/pbakaus/impeccable/LICENSE) · [Third-party notice](agents/skill-licenses/pbakaus/impeccable/NOTICE.md)
 - [vercel-labs/agent-browser](agents/skill-licenses/vercel-labs/agent-browser/LICENSE)
+- [vercel-labs/skills](agents/skill-licenses/vercel-labs/skills/LICENSE)
 
 - [Elyx](agents/skill-licenses/elyx-design/agents/LICENSE)
 - [Taste](agents/skill-licenses/Leonxlnx/taste-skill/LICENSE)

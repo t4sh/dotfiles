@@ -68,6 +68,7 @@ class CheckoutGuardTests(unittest.TestCase):
         self.env["PYTHON_BIN"] = sys.executable
         self.run_ok("git", "init", "-q")
         self.copy(".githooks/pre-commit")
+        self.copy("scripts/lib/hook-python.sh")
         self.run_ok("git", "config", "core.hooksPath", ".githooks")
         self.run_ok("git", "config", "core.autocrlf", "false")
 

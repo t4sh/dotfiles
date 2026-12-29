@@ -72,6 +72,9 @@ Claude Code 2.1.326+ is required: `onFailure: block` covers a gate that cannot s
 or times out, and `PostToolBatch` marks the end of each tool batch. Other settings, permissions and the RTK hook are retained. Setup
 and verification defer when Claude Code is absent; bootstrap records the stage
 as deferred. Run the restore target after installing it. Version probes time out.
+The hooks run with macOS's `/usr/bin/python3` from the Xcode Command Line Tools,
+because Homebrew can remove an old Python version and a missing interpreter blocks
+every tool call. Restore and check fail when that Python cannot run.
 The public Claude canonical-index link stays unchanged; no native imports are added.
 
 SessionStart validates the index/inventory using metadata for deferred rules.

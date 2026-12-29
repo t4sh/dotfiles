@@ -28,6 +28,8 @@ EVENTS = ("SessionStart", "UserPromptSubmit", "InstructionsLoaded", "PreToolUse"
           "PostToolBatch", "Stop")
 ACTION_REFERENCE_DIRS = ("attribution", "lifecycle")
 SHELL_OPERATORS = "`$;&|<>\n\r"
+# Homebrew removes old Python versions; the gate blocks every tool when its interpreter is missing.
+MAC_PYTHON = "/usr/bin/python3"
 
 
 def digest(path):
@@ -139,8 +141,8 @@ def relative(root, value):
         return None
 
 
-def prefix(args):
-    return [sys.executable, str(SCRIPT), "--rulebook", str(args.rulebook), "--state-dir", str(args.state_dir)]
+def prefix(args, interpreter=None):
+    return [interpreter or sys.executable, str(SCRIPT), "--rulebook", str(args.rulebook), "--state-dir", str(args.state_dir)]
 
 
 def guidance(args, session_id):
@@ -526,8 +528,19 @@ def hook(args, event, report=lambda record: None):
         return {"hookSpecificOutput": {"hookEventName": kind, "permissionDecision": "deny", "permissionDecisionReason": reason}}
 
 
+def hook_python():
+    """The interpreter written to settings, independent of the one running this command."""
+    if sys.platform != "darwin":
+        return sys.executable
+    try:
+        subprocess.run([MAC_PYTHON, "-c", ""], check=True, capture_output=True, timeout=10)
+    except (OSError, subprocess.SubprocessError) as error:
+        raise ValueError("system Python is unavailable; run xcode-select --install") from error
+    return MAC_PYTHON
+
+
 def definition(args):
-    command = shlex.join([*prefix(args), "hook"])
+    command = shlex.join([*prefix(args, hook_python()), "hook"])
     result = {}
     for event in EVENTS:
         entry = {"type": "command", "command": command, "timeout": 10}

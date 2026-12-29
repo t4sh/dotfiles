@@ -162,7 +162,7 @@ mas:545519333	manual			Prime Video: browser extension, Store or vendor/account s
 mas:6812534537	macos-only			QuickLookPro: Apple platform application or system preference.
 mas:1549370672	manual			Save to Raindrop.io: install the browser extension manually; desktop Raindrop is mapped separately.
 mas:6745342698	manual			uBlock Origin Lite: browser extension, Store or vendor/account setup; review the official Windows route.
-mas:1517772049	manual			Urban VPN Desktop: browser extension, Store or vendor/account setup; review the official Windows route.
+mas:1517772049	macos-only			Urban VPN Desktop: kept on Mac by owner choice; not installed on Windows.
 mas:1607635845	manual			Velja: browser extension, Store or vendor/account setup; review the official Windows route.
 mas:1520333300	manual			Wappalyzer - Technology profiler: browser extension, Store or vendor/account setup; review the official Windows route.
 mas:1451685025	native	winget	WireGuard.WireGuard	Windows counterpart for WireGuard

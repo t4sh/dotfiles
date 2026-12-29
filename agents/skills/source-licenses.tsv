@@ -45,7 +45,7 @@ shadcn/improve	reviewed	pre-existing tracked source before 2026-07-03 audit hard
 squirrelscan/skills	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 vercel-labs/agent-browser	Apache-2.0	agents/skill-licenses/vercel-labs/agent-browser/LICENSE; verified at upstream 6f516b390e09c927c3eac499e5909ed00573f1aa
 vercel-labs/agent-skills	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
-vercel-labs/skills	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
+vercel-labs/skills	MIT	agents/skill-licenses/vercel-labs/skills/LICENSE; verified at upstream f58cf8a2efce7e17020659d6d2b876f7eafcb878
 wondelai/skills	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 wshobson/agents	reviewed	pre-existing tracked source before 2026-07-03 audit hardening
 cloudflare/skills	Apache-2.0	https://github.com/cloudflare/skills/blob/86505e44f87d801aa1864a3c4109e9a8ae5c409f/LICENSE; inspected 2026-10-20

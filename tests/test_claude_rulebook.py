@@ -1068,8 +1068,21 @@ class HookInstallationTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertEqual(settings.stat().st_mtime_ns, stamp)
 
+    def test_mac_hooks_do_not_depend_on_a_versioned_python(self):
+        args = SimpleNamespace(rulebook=Path("/book"), state_dir=Path("/state"))
+        with mock.patch.object(gate.sys, "platform", "darwin"), \
+                mock.patch.object(gate.sys, "executable", "/opt/homebrew/opt/python@3.15/bin/python3.15"), \
+                mock.patch.object(gate.subprocess, "run") as run:
+            result = gate.definition(args)
+            commands = {hook["command"] for groups in result.values() for group in groups for hook in group["hooks"]}
+            self.assertEqual({shlex.split(command)[0] for command in commands}, {"/usr/bin/python3"})
+            run.side_effect = FileNotFoundError
+            with self.assertRaisesRegex(ValueError, "xcode-select --install"):
+                gate.definition(args)
+
 
 class StartupTraceTests(unittest.TestCase):
+    @unittest.skipIf(gate.fcntl is None, "Mac/POSIX hook adapter")
     def test_eventual_or_fabricated_evidence_cannot_pass(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td).resolve()
@@ -1294,6 +1307,44 @@ class StartupTraceTests(unittest.TestCase):
                     outcome = grade(events)
                     self.assertFalse(outcome["checkpoint_before_work"], reason)
                     self.assertFalse(outcome["pass"], reason)
+
+
+class UnsupportedPlatformTests(unittest.TestCase):
+    """An unsupported adapter must leave settings and checkpoint storage alone."""
+
+    def test_configure_refuses_without_posix_locking_before_client_lookup(self):
+        with mock.patch.object(gate, "fcntl", None):
+            with mock.patch.object(gate.shutil, "which", side_effect=AssertionError("client lookup")):
+                for action in ("restore", "check"):
+                    with self.subTest(action=action), self.assertRaisesRegex(ValueError, "not installed on Windows"):
+                        gate.configure(SimpleNamespace(action=action))
+
+    def test_session_refuses_without_creating_state(self):
+        with tempfile.TemporaryDirectory() as temp:
+            state = Path(temp) / "state"
+            with mock.patch.object(gate, "fcntl", None):
+                with self.assertRaisesRegex(ValueError, "requires POSIX file locking"):
+                    with gate.session(SimpleNamespace(state_dir=state), "fixture"):
+                        self.fail("unsupported session opened")
+            self.assertFalse(state.exists())
+
+    @unittest.skipUnless(gate.fcntl is None, "native unsupported-platform CLI")
+    def test_native_cli_preserves_settings_and_does_not_create_state(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            settings = root / "settings.json"
+            original = b'{"fixture":"preserve","hooks":{}}\n'
+            settings.write_bytes(original)
+            for action in ("restore", "check"):
+                with self.subTest(action=action):
+                    result = subprocess.run(
+                        [sys.executable, "-B", str(SCRIPT), action,
+                         "--settings", str(settings), "--state-dir", str(root / "state")],
+                        capture_output=True, text=True, timeout=10)
+                    self.assertEqual(result.returncode, 2)
+                    self.assertIn("Rulebook checkpoint failed", result.stderr)
+                    self.assertEqual(settings.read_bytes(), original)
+                    self.assertFalse((root / "state").exists())
 
 
 if __name__ == "__main__":
