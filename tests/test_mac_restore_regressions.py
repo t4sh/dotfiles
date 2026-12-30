@@ -643,8 +643,10 @@ class MacRestoreRegressionTests(unittest.TestCase):
             }
             live = home / ".config/zed/settings.json"
             live.write_text(json.dumps({"path": "local-drift", **local_sections}))
+            brew_root = home / "brew"
+            brew_root.mkdir()
             prefix = fakebin / "brew"
-            prefix.write_text("#!/bin/sh\n[ \"$1\" = --prefix ] && printf '/opt/homebrew\\n'\n")
+            prefix.write_text('#!/bin/sh\n[ "$1" = --prefix ] && printf "%s\\n" "$HOME/brew"\n')
             prefix.chmod(0o755)
             osascript = fakebin / "osascript"
             osascript.write_text("#!/bin/sh\necho false\n")
@@ -659,7 +661,7 @@ class MacRestoreRegressionTests(unittest.TestCase):
 
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             restored = zed_settings.read_settings(live)
-            self.assertEqual(restored["path"], "/opt/homebrew/bin/snapshot")
+            self.assertEqual(restored["path"], str(brew_root / "bin/snapshot"))
             self.assertEqual(restored["agent_servers"], {"codex-acp": {"type": "registry"}})
             self.assertEqual(restored["agent"], local_sections["agent"])
             self.assertEqual(restored["context_servers"], local_sections["context_servers"])
@@ -669,7 +671,10 @@ class MacRestoreRegressionTests(unittest.TestCase):
             snapshot = sanitized_root / "apps/zed/settings.json"
             snapshot.parent.mkdir(parents=True)
             original = (repo / "apps/zed/settings.json").read_bytes()
-            shutil.copy2(live, snapshot)
+            # Sanitization recognizes standard Homebrew roots only.
+            snapshot.write_text(live.read_text().replace(
+                json.dumps(restored["path"]), '"/opt/homebrew/bin/snapshot"', 1
+            ))
             sanitized = subprocess.run(
                 ["bash", str(ROOT / "scripts/sanitize-app-prefs.sh")],
                 env=dict(os.environ, HOME=str(home), DOTFILES=str(sanitized_root)),
