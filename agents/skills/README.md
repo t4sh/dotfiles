@@ -1,6 +1,6 @@
 ---
-generated: 2026-12-23T18:57:35+05:30
-skills_count: 193
+generated: 2026-12-30T16:26:01+05:30
+skills_count: 194
 gated_count: 0
 lock_file: ../.skill-lock.json
 lock_version: 4
@@ -17,7 +17,7 @@ When this file is asked to be updated. Update the following
 
 # Skills Inventory
 
-> **193 managed skills** — 175 remote + 18 local
+> **194 managed skills** — 175 remote + 19 local
 
 | # | Skill Name | Source | Disk Location | Remark |
 |---|-----------|--------|---------------|--------|
@@ -166,54 +166,55 @@ When this file is asked to be updated. Update the following
 | 143 | sandbox-stable | cloudflare/skills | `~/.agents/skills/sandbox-stable/` | — |
 | 144 | scaffold-exercises | mattpocock/skills | `~/.agents/skills/scaffold-exercises/` | — |
 | 145 | seo-audit | coreyhaines31/marketingskills | `~/.agents/skills/seo-audit/` | — |
-| 146 | setup-matt-pocock-skills | mattpocock/skills | `~/.agents/skills/setup-matt-pocock-skills/` | — |
-| 147 | setup-ts-deep-modules | mattpocock/skills | `~/.agents/skills/setup-ts-deep-modules/` | — |
-| 148 | shadcn | shadcn-ui/ui | `~/.agents/skills/shadcn/` | — |
-| 149 | skill-architect | t4sh/skills4sh | `~/.agents/skills/skill-architect/` | — |
-| 150 | skill-creator | openai/skills | `~/.agents/skills/skill-creator/` | — |
-| 151 | skill-inspector | NVIDIA/SkillSpector | `~/.agents/skills/skill-inspector/` | — |
-| 152 | sql-queries | anthropics/knowledge-work-plugins | `~/.agents/skills/sql-queries/` | — |
-| 153 | stageshow | benjitaylor/skills | `~/.agents/skills/stageshow/` | — |
-| 154 | state-machine | jakubkrehel/skills | `~/.agents/skills/state-machine/` | — |
-| 155 | statistical-analysis | anthropics/knowledge-work-plugins | `~/.agents/skills/statistical-analysis/` | — |
-| 156 | sync-figma-token | firebenders/sync-figma-token-skill | `~/.agents/skills/sync-figma-token/` | — |
-| 157 | system-design | anthropics/knowledge-work-plugins | `~/.agents/skills/system-design/` | — |
-| 158 | tailwind-design-system | wshobson/agents | `~/.agents/skills/tailwind-design-system/` | — |
-| 159 | tauri-v2 | nodnarbnitram/claude-code-extensions | `~/.agents/skills/tauri-v2/` | — |
-| 160 | tdd | mattpocock/skills | `~/.agents/skills/tdd/` | — |
-| 161 | teach | mattpocock/skills | `~/.agents/skills/teach/` | — |
-| 162 | tech-debt | anthropics/knowledge-work-plugins | `~/.agents/skills/tech-debt/` | — |
-| 163 | technical-writer | vercel-labs/agent-browser | `~/.agents/skills/technical-writer/` | — |
-| 164 | theme-factory | anthropics/skills | `~/.agents/skills/theme-factory/` | — |
-| 165 | to-questionnaire | mattpocock/skills | `~/.agents/skills/to-questionnaire/` | — |
-| 166 | to-spec | mattpocock/skills | `~/.agents/skills/to-spec/` | — |
-| 167 | to-tickets | mattpocock/skills | `~/.agents/skills/to-tickets/` | — |
-| 168 | top-design | wondelai/skills | `~/.agents/skills/top-design/` | — |
-| 169 | triage | mattpocock/skills | `~/.agents/skills/triage/` | — |
-| 170 | turnstile-spin | cloudflare/skills | `~/.agents/skills/turnstile-spin/` | — |
-| 171 | typesafe-ai | typesafe-ai/skills | `~/.agents/skills/typesafe-ai/` | — |
-| 172 | ui-animation | mblode/agent-skills | `~/.agents/skills/ui-animation/` | — |
-| 173 | ui-research | emilkowalski/skills | `~/.agents/skills/ui-research/` | — |
-| 174 | ui-ux-pro-max | nextlevelbuilder/ui-ux-pro-max-skill | `~/.agents/skills/ui-ux-pro-max/` | — |
-| 175 | user-research | anthropics/knowledge-work-plugins | `~/.agents/skills/user-research/` | — |
-| 176 | variant | jakubkrehel/skills | `~/.agents/skills/variant/` | — |
-| 177 | vercel-composition-patterns | vercel-labs/agent-skills | `~/.agents/skills/vercel-composition-patterns/` | — |
-| 178 | viewport-audit | jakubkrehel/skills | `~/.agents/skills/viewport-audit/` | — |
-| 179 | vocabulary | index-how/vocabulary | `~/.agents/skills/vocabulary/` | — |
-| 180 | wait-what | mattpocock/skills | `~/.agents/skills/wait-what/` | — |
-| 181 | wayfinder | mattpocock/skills | `~/.agents/skills/wayfinder/` | — |
-| 182 | web-design-guidelines | vercel-labs/agent-skills | `~/.agents/skills/web-design-guidelines/` | — |
-| 183 | web-perf | cloudflare/skills | `~/.agents/skills/web-perf/` | — |
-| 184 | web-typography | wondelai/skills | `~/.agents/skills/web-typography/` | — |
-| 185 | wizard | mattpocock/skills | `~/.agents/skills/wizard/` | — |
-| 186 | workers-best-practices | cloudflare/skills | `~/.agents/skills/workers-best-practices/` | — |
-| 187 | workers-development | cloudflare/skills | `~/.agents/skills/workers-development/` | — |
-| 188 | workers-profiling | cloudflare/skills | `~/.agents/skills/workers-profiling/` | — |
-| 189 | wrangler | cloudflare/skills | `~/.agents/skills/wrangler/` | — |
-| 190 | writing-beats | mattpocock/skills | `~/.agents/skills/writing-beats/` | — |
-| 191 | writing-for-agents | mattpocock/skills | `~/.agents/skills/writing-for-agents/` | — |
-| 192 | writing-fragments | mattpocock/skills | `~/.agents/skills/writing-fragments/` | — |
-| 193 | writing-shape | mattpocock/skills | `~/.agents/skills/writing-shape/` | — |
+| 146 | session-cleanup | local | `~/.agents/skills/session-cleanup/` | — |
+| 147 | setup-matt-pocock-skills | mattpocock/skills | `~/.agents/skills/setup-matt-pocock-skills/` | — |
+| 148 | setup-ts-deep-modules | mattpocock/skills | `~/.agents/skills/setup-ts-deep-modules/` | — |
+| 149 | shadcn | shadcn-ui/ui | `~/.agents/skills/shadcn/` | — |
+| 150 | skill-architect | t4sh/skills4sh | `~/.agents/skills/skill-architect/` | — |
+| 151 | skill-creator | openai/skills | `~/.agents/skills/skill-creator/` | — |
+| 152 | skill-inspector | NVIDIA/SkillSpector | `~/.agents/skills/skill-inspector/` | — |
+| 153 | sql-queries | anthropics/knowledge-work-plugins | `~/.agents/skills/sql-queries/` | — |
+| 154 | stageshow | benjitaylor/skills | `~/.agents/skills/stageshow/` | — |
+| 155 | state-machine | jakubkrehel/skills | `~/.agents/skills/state-machine/` | — |
+| 156 | statistical-analysis | anthropics/knowledge-work-plugins | `~/.agents/skills/statistical-analysis/` | — |
+| 157 | sync-figma-token | firebenders/sync-figma-token-skill | `~/.agents/skills/sync-figma-token/` | — |
+| 158 | system-design | anthropics/knowledge-work-plugins | `~/.agents/skills/system-design/` | — |
+| 159 | tailwind-design-system | wshobson/agents | `~/.agents/skills/tailwind-design-system/` | — |
+| 160 | tauri-v2 | nodnarbnitram/claude-code-extensions | `~/.agents/skills/tauri-v2/` | — |
+| 161 | tdd | mattpocock/skills | `~/.agents/skills/tdd/` | — |
+| 162 | teach | mattpocock/skills | `~/.agents/skills/teach/` | — |
+| 163 | tech-debt | anthropics/knowledge-work-plugins | `~/.agents/skills/tech-debt/` | — |
+| 164 | technical-writer | vercel-labs/agent-browser | `~/.agents/skills/technical-writer/` | — |
+| 165 | theme-factory | anthropics/skills | `~/.agents/skills/theme-factory/` | — |
+| 166 | to-questionnaire | mattpocock/skills | `~/.agents/skills/to-questionnaire/` | — |
+| 167 | to-spec | mattpocock/skills | `~/.agents/skills/to-spec/` | — |
+| 168 | to-tickets | mattpocock/skills | `~/.agents/skills/to-tickets/` | — |
+| 169 | top-design | wondelai/skills | `~/.agents/skills/top-design/` | — |
+| 170 | triage | mattpocock/skills | `~/.agents/skills/triage/` | — |
+| 171 | turnstile-spin | cloudflare/skills | `~/.agents/skills/turnstile-spin/` | — |
+| 172 | typesafe-ai | typesafe-ai/skills | `~/.agents/skills/typesafe-ai/` | — |
+| 173 | ui-animation | mblode/agent-skills | `~/.agents/skills/ui-animation/` | — |
+| 174 | ui-research | emilkowalski/skills | `~/.agents/skills/ui-research/` | — |
+| 175 | ui-ux-pro-max | nextlevelbuilder/ui-ux-pro-max-skill | `~/.agents/skills/ui-ux-pro-max/` | — |
+| 176 | user-research | anthropics/knowledge-work-plugins | `~/.agents/skills/user-research/` | — |
+| 177 | variant | jakubkrehel/skills | `~/.agents/skills/variant/` | — |
+| 178 | vercel-composition-patterns | vercel-labs/agent-skills | `~/.agents/skills/vercel-composition-patterns/` | — |
+| 179 | viewport-audit | jakubkrehel/skills | `~/.agents/skills/viewport-audit/` | — |
+| 180 | vocabulary | index-how/vocabulary | `~/.agents/skills/vocabulary/` | — |
+| 181 | wait-what | mattpocock/skills | `~/.agents/skills/wait-what/` | — |
+| 182 | wayfinder | mattpocock/skills | `~/.agents/skills/wayfinder/` | — |
+| 183 | web-design-guidelines | vercel-labs/agent-skills | `~/.agents/skills/web-design-guidelines/` | — |
+| 184 | web-perf | cloudflare/skills | `~/.agents/skills/web-perf/` | — |
+| 185 | web-typography | wondelai/skills | `~/.agents/skills/web-typography/` | — |
+| 186 | wizard | mattpocock/skills | `~/.agents/skills/wizard/` | — |
+| 187 | workers-best-practices | cloudflare/skills | `~/.agents/skills/workers-best-practices/` | — |
+| 188 | workers-development | cloudflare/skills | `~/.agents/skills/workers-development/` | — |
+| 189 | workers-profiling | cloudflare/skills | `~/.agents/skills/workers-profiling/` | — |
+| 190 | wrangler | cloudflare/skills | `~/.agents/skills/wrangler/` | — |
+| 191 | writing-beats | mattpocock/skills | `~/.agents/skills/writing-beats/` | — |
+| 192 | writing-for-agents | mattpocock/skills | `~/.agents/skills/writing-for-agents/` | — |
+| 193 | writing-fragments | mattpocock/skills | `~/.agents/skills/writing-fragments/` | — |
+| 194 | writing-shape | mattpocock/skills | `~/.agents/skills/writing-shape/` | — |
 
 ---
 
@@ -223,7 +224,7 @@ This inventory contains lock-declared skills and Git-tracked local skills.
 Machine-local additions do not change it. Run `python3 agents/compareskills.py --check`
 for live disk differences and missing managed skills; generation requires a Git checkout.
 
-- **Tracked local skills not in lock file:** aside-browser, creative/typographic-poster-design, design-taste-frontend/subskills/brand-mark, design-taste-frontend/subskills/character, design-taste-frontend/subskills/data-picture, design-taste-frontend/subskills/illustrate, design-taste-frontend/subskills/image-direction, design-taste-frontend/subskills/index, design-taste-frontend/subskills/mascot, design-taste-frontend/subskills/objects, design-taste-frontend/subskills/operations, design-taste-frontend/subskills/photographic, design-taste-frontend/subskills/print, design-taste-frontend/subskills/signal, design-taste-frontend/subskills/space, design-taste-frontend/subskills/type, design-taste-frontend/subskills/workspace
+- **Tracked local skills not in lock file:** aside-browser, creative/typographic-poster-design, design-taste-frontend/subskills/brand-mark, design-taste-frontend/subskills/character, design-taste-frontend/subskills/data-picture, design-taste-frontend/subskills/illustrate, design-taste-frontend/subskills/image-direction, design-taste-frontend/subskills/index, design-taste-frontend/subskills/mascot, design-taste-frontend/subskills/objects, design-taste-frontend/subskills/operations, design-taste-frontend/subskills/photographic, design-taste-frontend/subskills/print, design-taste-frontend/subskills/signal, design-taste-frontend/subskills/space, design-taste-frontend/subskills/type, design-taste-frontend/subskills/workspace, session-cleanup
 
 ---
 
@@ -231,7 +232,7 @@ for live disk differences and missing managed skills; generation requires a Git 
 
 - **mattpocock/skills** (33): ask-matt, claude-handoff, code-review, codebase-design, diagnosing-bugs, domain-modeling, git-guardrails-claude-code, grill-me, grill-with-docs, grilling, handoff, implement, improve-codebase-architecture, loop-me, migrate-to-shoehorn, prototype, research, scaffold-exercises, setup-matt-pocock-skills, setup-ts-deep-modules, tdd, teach, to-questionnaire, to-spec, to-tickets, triage, wait-what, wayfinder, wizard, writing-beats, writing-for-agents, writing-fragments, writing-shape
 - **cloudflare/skills** (24): agents-sdk, artifacts, basin, cf-cli, cloudflare, cloudflare-app-bootstrap, cloudflare-email-service, cloudflare-one, cloudflare-one-migrations, durable-objects, flagship, frameworks-on-cloudflare, gateway-workers, k2, nextjs-on-cloudflare, sandbox-migrate-to-next, sandbox-next, sandbox-stable, turnstile-spin, web-perf, workers-best-practices, workers-development, workers-profiling, wrangler
-- **local** (18): aside-browser, code-review-nextjs, creative/typographic-poster-design, design-taste-frontend/subskills/brand-mark, design-taste-frontend/subskills/character, design-taste-frontend/subskills/data-picture, design-taste-frontend/subskills/illustrate, design-taste-frontend/subskills/image-direction, design-taste-frontend/subskills/index, design-taste-frontend/subskills/mascot, design-taste-frontend/subskills/objects, design-taste-frontend/subskills/operations, design-taste-frontend/subskills/photographic, design-taste-frontend/subskills/print, design-taste-frontend/subskills/signal, design-taste-frontend/subskills/space, design-taste-frontend/subskills/type, design-taste-frontend/subskills/workspace
+- **local** (19): aside-browser, code-review-nextjs, creative/typographic-poster-design, design-taste-frontend/subskills/brand-mark, design-taste-frontend/subskills/character, design-taste-frontend/subskills/data-picture, design-taste-frontend/subskills/illustrate, design-taste-frontend/subskills/image-direction, design-taste-frontend/subskills/index, design-taste-frontend/subskills/mascot, design-taste-frontend/subskills/objects, design-taste-frontend/subskills/operations, design-taste-frontend/subskills/photographic, design-taste-frontend/subskills/print, design-taste-frontend/subskills/signal, design-taste-frontend/subskills/space, design-taste-frontend/subskills/type, design-taste-frontend/subskills/workspace, session-cleanup
 - **emilkowalski/skills** (17): animation-performance, animation-vocabulary, apple-design, break-ui, choreograph, emil-design-eng, find-animation-opportunities, fix-layout-shift, gestures, improve-animations, interrupt-ui, learn-taste, mobile-native, pick-ui-library, remove-animations, review-animations, ui-research
 - **jakubkrehel/skills** (16): afk, better-accessibility, better-colors, better-interface, better-layout, better-motion, better-typography, better-ui, better-writing, break, build-design, explain-interface, interface-review, state-machine, variant, viewport-audit
 - **anthropics/knowledge-work-plugins** (13): architecture, data-visualization, debug, deploy-checklist, design-handoff, design-system, documentation, research-synthesis, sql-queries, statistical-analysis, system-design, tech-debt, user-research

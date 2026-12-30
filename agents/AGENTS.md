@@ -1,21 +1,25 @@
 # AGENTS.md
 
-Canonical agent configuration. Edit rules in `./rules/`; this index controls loading. [`CLIENTS.md`](./CLIENTS.md) documents client ownership and verification; it is not a rule inventory or loader input.
+This index controls loading from `./rules/`. [CLIENTS.md](./CLIENTS.md) documents client ownership and verification only.
 
 ## First Steps
 
 1. Read this file completely.
 2. Discover every top-level `~/.agents/rules/*.md` file and compare that inventory with the rule links below. Numeric prefixes establish the intended order.
-3. Read every rule under **Always on** completely. Before acting on the current request, read each task-conditional rule whose section trigger matches the task or environment.
-4. Do not preload an **Action-gated** rule merely because the request mentions a later operation. Read it completely immediately before the first matching action, then keep it active for the rest of the current uncompacted context.
+3. Read every rule under **Always on** completely. Before acting, read all rules triggered by the task or environment.
+4. Do not preload an **Action-gated** rule. Read it fully immediately before its first matching action. Keep it active until context compaction.
 5. Re-evaluate task-conditional sections before later requests and action gates before later operations when scope changes.
-6. Loading is not applying: honor each loaded rule only according to the applicability declared in the rule file and the section headings below.
-7. Read `.agent-memory/index.yaml` to discover available project context. If `.agent-memory/` is absent, proceed without it — don't create it.
+6. Loading is not applying. Follow each rule’s scope and section heading.
+7. Read `.agent-memory/index.yaml` if present. Never create missing memory during discovery.
 8. Consult [memory procedures](./rules/memory/lifecycle.md) for recall, capture, correction, maintenance, recovery, or when entries conflict or appear stale. Otherwise load relevant memory.
+
+## Session housekeeping
+
+For direct `clean-slate`, `curtain-down` or “This'll be all, curtain down for this session!” requests, use [session-cleanup](skills/session-cleanup/SKILL.md). [Log](skills/session-cleanup/SKILL.md#session-record) temporary artifacts and persistent processes, including PID and start time at launch.
 
 ---
 
-Headings declare applicability; links must match the top-level rule inventory. They are not automatic `@` imports: `init-rulebook` loads only the selected rules.
+Match links to the top-level rule inventory. `init-rulebook` loads selected rules only.
 
 ## Always on
 

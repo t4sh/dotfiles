@@ -1587,14 +1587,14 @@
       "updatedAt": "2026-12-18T09:16:27.423Z"
     },
     "ui-ux-pro-max": {
-      "commit": "05005b894a4aea3a95158811623df70d3e7ce00d",
+      "commit": "c5bf3c9af7498dd38ffc0cf74b3c244208d42ea6",
       "installedAt": "2026-04-13T02:36:50.857Z",
-      "skillFolderHash": "68f00fb38023925e2797d637fe17a168fe2baf22",
+      "skillFolderHash": "147717ae16b39ba2c3d8ccd84310604b125769ae",
       "skillPath": ".claude/skills/ui-ux-pro-max/SKILL.md",
       "source": "nextlevelbuilder/ui-ux-pro-max-skill",
       "sourceType": "github",
       "sourceUrl": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git",
-      "updatedAt": "2026-12-26T09:36:13.386Z"
+      "updatedAt": "2026-12-29T08:33:33.339Z"
     },
     "user-research": {
       "commit": "8c4d3998a134409430a7596fff7167de6260ed16",
