@@ -6,13 +6,14 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 
 
-def evaluate(expression, event, message='', full=False):
+def evaluate(expression, event, message='', full=False, apple_silicon=False):
     expression = expression.strip()
     if expression.startswith('${{'):
         expression = expression[3:-2].strip()
     expression = expression.replace('github.event.head_commit.message', 'message')
     expression = expression.replace('github.event_name', 'event')
     expression = expression.replace('inputs.full', 'full')
+    expression = expression.replace('inputs.apple_silicon', str(apple_silicon))
     expression = expression.replace('&&', ' and ').replace('||', ' or ')
     expression = re.sub(r'!(?!=)', ' not ', expression)
     return eval(expression.strip(), {'__builtins__': {}},
@@ -50,6 +51,19 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertIn(command, text)
         self.assertLess(text.index('uv python install 3.12'), text.index(command))
         self.assertLess(text.index(command), text.index('Run native Windows fixtures'))
+
+    def test_public_mac_runner_selection(self):
+        text = (ROOT / '.github/workflows/macos-verify.yml').read_text()
+        self.assertRegex(text, r'(?m)^  pull_request:$')
+        self.assertRegex(text, r'(?m)^  push:$')
+        self.assertRegex(text, r'(?s)workflow_dispatch:.*apple_silicon:.*type: boolean.*default: false')
+        runner = re.search(r'^    runs-on: (.+)$', text, re.M).group(1)
+        for event in ('push', 'pull_request', 'workflow_dispatch'):
+            for apple_silicon in (False, True):
+                with self.subTest(event=event, apple_silicon=apple_silicon):
+                    arm = event == 'workflow_dispatch' and apple_silicon
+                    self.assertEqual(evaluate(runner, event, apple_silicon=apple_silicon),
+                                     'macos-26' if arm else 'macos-26-intel')
 
     def test_mac_release_uses_full_fixtures_and_preserves_smoke_default(self):
         text = (ROOT / '.github/workflows/macos-verify.yml').read_text()

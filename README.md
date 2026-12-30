@@ -661,7 +661,15 @@ unchanged.
 | **audit-brewfile** | `make brewfile-audit`, topgrade hook |
 | **verify-idempotency** | Optional drift harness (see below) |
 
-Hosted CI runs gitleaks plus macOS-native shell syntax, rule/skill inventory, and executable Impeccable fixtures. A separate manual workflow exercises the real core `install.sh` path on a disposable `macos-15` runner while deliberately excluding GUI casks, app preference restore, Dock, system defaults, MAS, and vault recovery.
+Pushes and pull requests run Gitleaks and the full macOS verification suite.
+The Mac job uses Intel (`macos-26-intel`) by default. If GitHub cannot assign
+a runner, open **Actions → macOS verification → Run workflow**, select the
+same branch or tag and check **Use Apple Silicon instead of Intel for this run**.
+The manual run uses `macos-26` and the same checks. Confirm its commit matches
+the revision under review. Re-running the original job keeps its runner choice.
+Investigate test failures on the original architecture.
+
+A separate manual workflow exercises the real core `install.sh` path on a disposable `macos-15` runner while deliberately excluding GUI casks, app preference restore, Dock, system defaults, MAS, and vault recovery.
 
 ## Idempotency
 
