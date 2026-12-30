@@ -143,6 +143,19 @@ rows and rerunning `dot path` does not remove old links or an existing User PATH
 entry. The cleanup verifies link ownership and preserves saved data and custom
 install locations; review those separately. Native cleanup acceptance is pending.
 
+## Git Bash hooks and package checks
+
+When Git uses the managed `dotfiles-ssh.cmd` launcher, Git Bash hooks use
+`%SYSTEMROOT%\System32\OpenSSH\ssh.exe` directly for nested Git calls.
+The hook sets `GIT_SSH_COMMAND` only for its process and children. It leaves
+caller-supplied `GIT_SSH_COMMAND`, `GIT_SSH` and custom `core.sshCommand`
+settings alone. If the managed client is missing, repair Windows OpenSSH
+before retrying. The hook leaves Git settings, keys and the agent unchanged.
+
+Online package checks in `dot doctor -Strict` query WinGet without accepting
+source agreements or prompting. If an export omits a Store package, the
+checker queries its exact ID in the Store source. Installation is separate.
+
 ## Daily commands
 
 Run from the checkout, or use `dot` after setup adds its directory to PATH:

@@ -8,7 +8,7 @@ Assert-DotfilesWindows
 $rows = @(Get-DotfilesWindowsPackages)
 if ($PortableOnly) { $rows = @($rows | Where-Object Mode -EQ 'portable') }
 if ($CoverageOnly) { Write-Output "Windows mapping coverage complete: $($rows.Count) explicit rows; fonts and VS Code extensions derived directly from Brewfile."; return }
-$inventory = if ($PortableOnly) { @{} } else { Get-DotfilesWindowsInventory }
+$inventory = if ($PortableOnly) { @{} } else { Get-DotfilesWindowsInventory -ReadOnly }
 $missing = 0
 foreach ($row in $rows) {
     $status = $row.Mode

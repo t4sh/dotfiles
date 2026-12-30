@@ -10,6 +10,17 @@ case "${OS:-}:$(uname -s)" in
     windows_path="${windows_path//$'\r'/}"
     windows_path="$(cygpath -u -p "$windows_path")" || exit 1
     export PATH="$PATH:$windows_path"
+    # The managed CMD launcher works in native shells, but nested Git calls
+    # from Python/Git Bash must invoke the same Windows client directly.
+    # Leave explicit caller overrides and custom repository clients alone.
+    if [[ -z "${GIT_SSH_COMMAND+x}" && -z "${GIT_SSH+x}" &&
+          "$(git config --get core.sshCommand 2>/dev/null || true)" == 'dotfiles-ssh.cmd' ]]; then
+      windows_ssh="$(cygpath -u "${SYSTEMROOT:-C:\\Windows}\\System32\\OpenSSH\\ssh.exe")" || exit 1
+      [[ -x "$windows_ssh" ]] || { echo 'Windows hooks require native OpenSSH; repair the Windows OpenSSH client before retrying.' >&2; exit 1; }
+      windows_ssh="$(cygpath -m "$windows_ssh")" || exit 1
+      printf -v GIT_SSH_COMMAND '%q' "$windows_ssh"
+      export GIT_SSH_COMMAND
+    fi
     command -v uv >/dev/null 2>&1 || {
       echo 'Windows hooks cannot find uv in the process or saved Windows PATH. Verify the uv installation and its PATH entry.' >&2
       exit 1

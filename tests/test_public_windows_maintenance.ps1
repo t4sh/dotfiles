@@ -16,6 +16,45 @@ $tempBefore = $env:TEMP
 $cloudPythonBefore = $env:CLOUDSDK_PYTHON
 $alias = Join-Path $fixture 'visible'
 try {
+    # Exercise the strict checker without contacting a source or accepting terms.
+    & {
+        $sandbox = Join-Path $fixture 'inventory'
+        foreach ($file in 'scripts/check-windows-packages.ps1', 'scripts/lib/windows-common.ps1', 'scripts/lib/windows-packages.ps1') {
+            $target = Join-Path $sandbox $file
+            [IO.Directory]::CreateDirectory((Split-Path $target)) | Out-Null
+            Copy-Item -LiteralPath (Join-Path $root $file) -Destination $target
+        }
+        Write-DotfilesText (Join-Path $sandbox 'Brewfile') ''
+        Write-DotfilesText (Join-Path $sandbox 'config/retired-mas-ids.tsv') ''
+        Write-DotfilesText (Join-Path $sandbox 'config/windows-packages.tsv') (@(
+            "Key`tMode`tSource`tId`tNote"
+            "windows:demo`tnative`twinget`tDemo.Native`tDemo"
+            "windows:shop`tnative`tmsstore`tDemo.Store`tDemo"
+        ) -join "`n")
+
+        $calls = [Collections.Generic.List[string]]::new()
+        function winget.exe {
+            if ($args -contains '--accept-source-agreements' -or $args -notcontains '--disable-interactivity') {
+                throw 'Inventory must be noninteractive and leave source agreements untouched'
+            }
+            $calls.Add($args[0])
+            if ($args[0] -eq 'export') {
+                $index = [array]::IndexOf($args, '--output')
+                if ($index -lt 0) { throw 'Missing export destination' }
+                # Omit the Store entry so the checker must query that exact ID.
+                Write-DotfilesText $args[$index + 1] '{"Sources":[{"SourceDetails":{"Name":"winget"},"Packages":[{"PackageIdentifier":"Demo.Native","Version":"1"}]}]}'
+            } elseif (($args -join ' ') -cne 'list --id Demo.Store --exact --source msstore --disable-interactivity') {
+                throw 'Unexpected Store fallback'
+            }
+            $global:LASTEXITCODE = 0
+        }
+        if ((Get-Command winget.exe).CommandType -ne 'Function') { throw 'WinGet mock unavailable' }
+        $rows = @(& (Join-Path $sandbox 'scripts/check-windows-packages.ps1') -Strict)
+        if (($calls -join ',') -ne 'export,list' -or $rows.Count -ne 2 -or @($rows | Where-Object Status -NE 'Installed').Count) {
+            throw 'Expected both exported and Store packages to be installed'
+        }
+    }
+
     $cache = Join-Path $fixture 'Packages/fixture/LocalCache/settings'
     [IO.Directory]::CreateDirectory($cache) | Out-Null
     $source = Join-Path $fixture 'source.json'
