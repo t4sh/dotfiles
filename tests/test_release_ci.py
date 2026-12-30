@@ -52,6 +52,18 @@ class ReleaseWorkflowTests(unittest.TestCase):
         self.assertLess(text.index('uv python install 3.12'), text.index(command))
         self.assertLess(text.index(command), text.index('Run native Windows fixtures'))
 
+    def test_intel_uses_verified_ripgrep_before_fixtures(self):
+        text = (ROOT / '.github/workflows/macos-verify.yml').read_text()
+        steps = text.split('      - name: ')
+        brew = next(step for step in steps if 'brew install ripgrep' in step)
+        self.assertIn("if: runner.arch == 'ARM64'", brew)
+        intel = next(step for step in steps if "if: runner.arch == 'X64'" in step)
+        self.assertRegex(intel, r'sha256=[0-9a-f]{64}\n')
+        commands = ['curl --fail', 'shasum -a 256 -c -', 'tar -xzf', '"$release/rg" --version', '>> "$GITHUB_PATH"']
+        positions = [intel.index(command) for command in commands]
+        self.assertEqual(positions, sorted(positions))
+        self.assertLess(text.index(intel), text.index('make test-public'))
+
     def test_public_mac_runner_selection(self):
         text = (ROOT / '.github/workflows/macos-verify.yml').read_text()
         self.assertRegex(text, r'(?m)^  pull_request:$')
