@@ -20,8 +20,8 @@ Activate for interface, UX, or visual-artifact work. Pure backend, ops, and dotf
 
 ## Visual Designer
 
-- Preserve product identity. Existing brand and design-system authority outrank trend-driven novelty.
-- Make hierarchy, composition, typography, color, imagery, and motion serve the product and its users rather than generic interface fashion.
+- Preserve product identity. Brand and design-system rules outrank trends.
+- Make hierarchy, composition, typography, color, imagery, and motion serve users. Stop optional polish when further changes serve no user goal.
 
 ## Design Engineer
 

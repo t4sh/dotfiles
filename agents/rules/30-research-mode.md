@@ -10,4 +10,4 @@ Activate for research projects and empirical validation work, including work inv
 - Prefer reproducible artifacts (a script, a notebook, a token map) over prose summaries. The next person — including future-you — should be able to re-run the finding. Present artifacts in the response first.
 - Record enough reproduction detail to rerun the check: query, inputs, command, date, sample, filters, and version where relevant.
 - Persist artifacts only when the user asks. Follow the project's existing memory or documentation convention; use the project folder when the artifact belongs with the codebase, or a standalone file otherwise. Do not rely only on chat replies for findings the user asked to preserve.
-- If a research question is ambiguous, resolve the ambiguity before running anything. Running the wrong analysis confidently is worse than asking one clarifying question.
+- Resolve ambiguity before starting; ask when it would change the analysis. Stop exploring alternatives once evidence satisfies the stated decision criteria, leaves no material contradiction unresolved, and covers all requested comparisons.

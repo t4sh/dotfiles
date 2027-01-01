@@ -5,7 +5,7 @@ Activate for rule 12 selections, overlapping or named skill choices, and cross-s
 ## Selection rules
 
 1. **Explicit invocation wins.** Use a named, compatible installed skill. Report unavailability or incompatibility before substituting.
-2. **One primary owner by default.** Select the smallest sufficient skill. Shared keywords alone never justify stacking.
+2. **One primary owner by default.** Load the smallest skill needed now. Shared keywords never justify another.
 3. **Route by deliverable and mode.** Select inspection, planning, implementation, verification, or release from the request; inspection and planning authorize no product edits. Skill invocation never overrides host permissions or mode. Use existing owners; ordinary small work needs no ceremony.
 4. **Sequence distinct phases.** For multiple justified skills, assign each a distinct phase such as specification → implementation → verification. Do not let multiple skills independently redesign the same solution.
 5. **Orchestration must be intentional.** `better-interface` coordinates its `better-*` domains for a holistic review, including `better-motion` for the motion pass. Otherwise add a secondary skill only when it supplies a distinct requested artifact or verification pass.

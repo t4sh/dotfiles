@@ -2,7 +2,7 @@
 
 Activate when code, config, automation, data transforms, or generated artifacts are changed.
 
-- **Verify the behavior you touched.** Run the narrowest meaningful test, build, lint, typecheck, script, preview, or command that proves the requested change works.
+- **Prove changed behavior.** Run project- or user-required checks for this change. Add only the narrowest checks for affected surfaces and credible risks.
 - **Wait for observable conditions.** Synchronize on fresh readiness evidence with an operational timeout and actionable error. Use fixed sleeps only when elapsed time is the tested behavior or an external requirement; establish the trigger and timing basis first.
 - **Prefer project-defined commands.** Use the repo's documented verification path first. Otherwise choose the smallest meaningful check within authorized scope, including temporary test artifacts, and say what it covers.
 - **Use evidence to size verification.** Only apply time or attempt limits explicitly set by the user, or imposed by the actual tool or service. Keep operational timeouts for hung commands. Choose reruns from changed inputs, observed failures, and required checks; do not invent task-wide timers, test quotas, or budget ledgers.
